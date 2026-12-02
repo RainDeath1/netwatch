@@ -1,0 +1,25 @@
+services:
+  postgres:
+    image: postgres:17
+    container_name: netwatch-postgres
+    restart: unless-stopped
+
+    environment:
+      POSTGRES_DB: netwatch_db
+      POSTGRES_USER: netwatch
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}
+
+    ports:
+      - "127.0.0.1:5434:5432"
+
+    volumes:
+      - netwatch_pgdata:/var/lib/postgresql/data
+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U netwatch -d netwatch_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  netwatch_pgdata:
