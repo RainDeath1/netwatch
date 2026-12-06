@@ -2,6 +2,12 @@ spring:
   application:
     name: netwatch
 
+  web:
+    error:
+      include-stacktrace: never
+      include-exception: false
+      include-message: never
+
   config:
     import: "optional:file:.env[.properties]"
 
@@ -28,3 +34,8 @@ management:
     web:
       exposure:
         include: health,info,metrics
+
+
+netwatch:
+  probe:
+    allowed-hosts: "127.0.0.1/32"
