@@ -74,6 +74,7 @@ class MonitoringSchedulerIntegrationTest {
     @BeforeEach
     void setUp() {
 
+        jdbcTemplate.update("DELETE FROM incidents");
         jdbcTemplate.update("DELETE FROM check_results");
         jdbcTemplate.update("DELETE FROM monitoring_checks");
         jdbcTemplate.update("DELETE FROM devices");

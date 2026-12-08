@@ -1,6 +1,7 @@
 
 package com.netwatch.monitoring.scheduler;
 
+import com.netwatch.incident.service.IncidentService;
 import com.netwatch.monitoring.service.CheckResultService;
 import com.netwatch.probe.model.ProbeResult;
 
@@ -13,13 +14,16 @@ public class CheckCompletionService {
 
     private final JdbcTemplate jdbcTemplate;
     private final CheckResultService resultService;
+    private final IncidentService incidentService;
 
     public CheckCompletionService(
             JdbcTemplate jdbcTemplate,
-            CheckResultService resultService) {
+            CheckResultService resultService,
+            IncidentService incidentService) {
 
         this.jdbcTemplate = jdbcTemplate;
         this.resultService = resultService;
+        this.incidentService = incidentService;
     }
 
     @Transactional
@@ -103,6 +107,11 @@ public class CheckCompletionService {
         }
 
         resultService.save(
+                check.checkId(),
+                result
+        );
+
+        incidentService.processResult(
                 check.checkId(),
                 result
         );
