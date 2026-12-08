@@ -113,7 +113,8 @@ public class MonitoringScheduler {
                 check.host(),
                 check.port(),
                 check.endpoint(),
-                check.timeoutMs()
+                check.timeoutMs(),
+                check.deviceId()
         );
 
         ProbeResult result;

@@ -1,4 +1,3 @@
-
 package com.netwatch.probe.model;
 
 public record ProbeTarget(
@@ -6,7 +5,23 @@ public record ProbeTarget(
         String host,
         Integer port,
         String endpoint,
-        int timeoutMs
+        int timeoutMs,
+        Long deviceId
 
 ) {
+
+    public ProbeTarget(
+            String host,
+            Integer port,
+            String endpoint,
+            int timeoutMs) {
+
+        this(
+                host,
+                port,
+                endpoint,
+                timeoutMs,
+                null
+        );
+    }
 }

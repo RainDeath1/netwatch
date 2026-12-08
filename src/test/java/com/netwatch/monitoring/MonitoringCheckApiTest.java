@@ -50,6 +50,9 @@ class MonitoringCheckApiTest {
 
         registry.add("spring.datasource.password",
                 postgres::getPassword);
+
+        registry.add("netwatch.scheduler.enabled",
+                () -> false);
     }
 
     @LocalServerPort
