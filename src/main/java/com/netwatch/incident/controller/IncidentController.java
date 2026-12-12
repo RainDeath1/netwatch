@@ -34,6 +34,15 @@ public class IncidentController {
             @RequestParam(required = false)
             Long deviceId,
 
+            @RequestParam(required = false)
+            Long checkId,
+
+            @RequestParam(required = false)
+            Long triggerId,
+
+            @RequestParam(required = false)
+            String sourceType,
+
             @RequestParam(defaultValue = "100")
             int limit,
 
@@ -44,6 +53,9 @@ public class IncidentController {
                 status,
                 severity,
                 deviceId,
+                checkId,
+                triggerId,
+                sourceType,
                 limit,
                 offset
         );

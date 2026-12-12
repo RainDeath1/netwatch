@@ -1,5 +1,5 @@
 
-package com.netwatch.snmp;
+package com.netwatch.snmp.discovery;
 
 import com.netwatch.probe.model.ProbeTarget;
 import com.netwatch.snmp.client.SnmpQueryClient;

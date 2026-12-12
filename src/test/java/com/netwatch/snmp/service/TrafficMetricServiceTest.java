@@ -1,5 +1,5 @@
 
-package com.netwatch.snmp;
+package com.netwatch.snmp.service;
 
 import com.netwatch.snmp.service.TrafficMetricService;
 

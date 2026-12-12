@@ -13,6 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
+import java.math.BigDecimal;
 
 @Service
 public class IncidentService {
@@ -135,4 +136,65 @@ public class IncidentService {
             );
         }
     }
+
+    @Transactional(propagation = Propagation.MANDATORY)
+    public boolean openMetricIncident(
+            Long triggerId,
+            BigDecimal observedValue) {
+
+        int inserted = jdbcTemplate.update(
+                """
+                INSERT INTO incidents (
+                    trigger_id,
+                    title,
+                    description,
+                    severity,
+                    status,
+                    opened_at
+                )
+                SELECT
+                    mt.id,
+                    LEFT('Metric trigger: ' || mt.name, 255),
+                    'Metric: ' || mt.metric_name
+                        || '; value: ' || ?
+                        || '; operator: ' || mt.comparison_operator
+                        || '; threshold: ' || mt.threshold_value,
+                    mt.severity,
+                    'OPEN',
+                    clock_timestamp()
+                FROM metric_triggers mt
+                WHERE mt.id = ?
+                  AND mt.enabled = TRUE
+                ON CONFLICT (trigger_id)
+                    WHERE status = 'OPEN'
+                DO NOTHING
+                """,
+                observedValue.toPlainString(),
+                triggerId
+        );
+
+        return inserted == 1;
+    }
+
+
+    @Transactional(propagation = Propagation.MANDATORY)
+    public boolean resolveMetricIncident(Long triggerId) {
+
+        int updated = jdbcTemplate.update(
+                """
+                UPDATE incidents
+                SET status = 'RESOLVED',
+                    resolved_at = GREATEST(
+                        clock_timestamp(),
+                        opened_at
+                    )
+                WHERE trigger_id = ?
+                  AND status = 'OPEN'
+                """,
+                triggerId
+        );
+
+        return updated == 1;
+    }
+
 }

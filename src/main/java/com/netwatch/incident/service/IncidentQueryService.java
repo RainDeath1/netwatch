@@ -27,17 +27,32 @@ public class IncidentQueryService {
             SELECT
                 i.id,
                 i.check_id,
+                i.trigger_id,
+
                 d.id AS device_id,
                 d.name AS device_name,
                 d.host AS device_host,
+
                 mc.name AS check_name,
                 mc.check_type,
+
+                mt.name AS trigger_name,
+                mt.metric_name,
+                mt.interface_id,
+
+                CASE
+                    WHEN i.trigger_id IS NOT NULL
+                        THEN 'TRIGGER'
+                    ELSE 'CHECK'
+                END AS source_type,
+
                 i.title,
                 i.description,
                 i.severity,
                 i.status,
                 i.opened_at,
                 i.resolved_at,
+
                 FLOOR(
                     EXTRACT(EPOCH FROM (
                         COALESCE(
@@ -46,11 +61,21 @@ public class IncidentQueryService {
                         ) - i.opened_at
                     ))
                 )::bigint AS duration_seconds
+
             FROM incidents i
-            JOIN monitoring_checks mc
+
+            LEFT JOIN monitoring_checks mc
                 ON mc.id = i.check_id
+
+            LEFT JOIN metric_triggers mt
+                ON mt.id = i.trigger_id
+
             JOIN devices d
-                ON d.id = mc.device_id
+                ON d.id = COALESCE(
+                    mc.device_id,
+                    mt.device_id
+                )
+
             WHERE 1 = 1
             """;
 
@@ -63,32 +88,68 @@ public class IncidentQueryService {
                                 OffsetDateTime.class
                         );
 
+                String checkType =
+                        rs.getString("check_type");
+
                 return new IncidentResponse(
+
                         rs.getLong("id"),
-                        rs.getLong("check_id"),
-                        rs.getLong("device_id"),
-                        rs.getString("device_name"),
-                        rs.getString("device_host"),
-                        rs.getString("check_name"),
-                        CheckType.valueOf(
-                                rs.getString("check_type")
+
+                        rs.getObject(
+                                "check_id",
+                                Long.class
                         ),
+
+                        rs.getLong("device_id"),
+
+                        rs.getString("device_name"),
+
+                        rs.getString("device_host"),
+
+                        rs.getString("check_name"),
+
+                        checkType == null
+                                ? null
+                                : CheckType.valueOf(checkType),
+
                         rs.getString("title"),
+
                         rs.getString("description"),
+
                         IncidentSeverity.valueOf(
                                 rs.getString("severity")
                         ),
+
                         IncidentStatus.valueOf(
                                 rs.getString("status")
                         ),
+
                         rs.getObject(
                                 "opened_at",
                                 OffsetDateTime.class
                         ).toInstant(),
+
                         resolvedAt == null
                                 ? null
                                 : resolvedAt.toInstant(),
-                        rs.getLong("duration_seconds")
+
+                        rs.getLong("duration_seconds"),
+
+                        rs.getObject(
+                                "trigger_id",
+                                Long.class
+                        ),
+
+                        rs.getString("trigger_name"),
+
+                        rs.getString("metric_name"),
+
+                        rs.getObject(
+                                "interface_id",
+                                Long.class
+                        ),
+
+                        rs.getString("source_type")
                 );
             };
 
@@ -105,7 +166,31 @@ public class IncidentQueryService {
             int limit,
             int offset) {
 
-        if (limit < 1 || limit > 500 || offset < 0) {
+        return findAll(
+                status,
+                severity,
+                deviceId,
+                null,
+                null,
+                null,
+                limit,
+                offset
+        );
+    }
+
+    public List<IncidentResponse> findAll(
+            IncidentStatus status,
+            IncidentSeverity severity,
+            Long deviceId,
+            Long checkId,
+            Long triggerId,
+            String sourceType,
+            int limit,
+            int offset) {
+
+        if (limit < 1
+                || limit > 500
+                || offset < 0) {
 
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
@@ -116,7 +201,8 @@ public class IncidentQueryService {
         StringBuilder sql =
                 new StringBuilder(BASE_QUERY);
 
-        List<Object> parameters = new ArrayList<>();
+        List<Object> parameters =
+                new ArrayList<>();
 
         if (status != null) {
 
@@ -137,6 +223,42 @@ public class IncidentQueryService {
             sql.append(" AND d.id = ?");
 
             parameters.add(deviceId);
+        }
+
+        if (checkId != null) {
+
+            sql.append(" AND i.check_id = ?");
+
+            parameters.add(checkId);
+        }
+
+        if (triggerId != null) {
+
+            sql.append(" AND i.trigger_id = ?");
+
+            parameters.add(triggerId);
+        }
+
+        if (sourceType != null) {
+
+            switch (sourceType) {
+
+                case "CHECK" ->
+                        sql.append(
+                                " AND i.check_id IS NOT NULL"
+                        );
+
+                case "TRIGGER" ->
+                        sql.append(
+                                " AND i.trigger_id IS NOT NULL"
+                        );
+
+                default ->
+                        throw new ResponseStatusException(
+                                HttpStatus.BAD_REQUEST,
+                                "Invalid incident source type"
+                        );
+            }
         }
 
         sql.append("""

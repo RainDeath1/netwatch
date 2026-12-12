@@ -8,6 +8,13 @@ spring:
       include-exception: false
       include-message: never
 
+  mail:
+    default-encoding: UTF-8
+    properties:
+      "[mail.smtp.connectiontimeout]": 5000
+      "[mail.smtp.timeout]": 5000
+      "[mail.smtp.writetimeout]": 5000
+
   config:
     import: "optional:file:.env[.properties]"
 

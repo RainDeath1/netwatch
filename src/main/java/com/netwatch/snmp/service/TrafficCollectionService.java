@@ -14,9 +14,14 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.io.IOException;
 import java.util.List;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 @Service
 public class TrafficCollectionService {
+
+    private final Set<Long> activeCollections =
+            ConcurrentHashMap.newKeySet();
 
     private final SnmpTargetService targetService;
     private final SnmpTrafficCollector collector;
@@ -35,6 +40,7 @@ public class TrafficCollectionService {
         this.interfaceRepository = interfaceRepository;
     }
 
+
     public SnmpTrafficCollector.CollectionResult collect(
             Long deviceId,
             Long checkId) {
@@ -43,6 +49,14 @@ public class TrafficCollectionService {
                 deviceId,
                 checkId
         );
+
+        if (!activeCollections.add(deviceId)) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Traffic collection is already running"
+            );
+        }
 
         try {
 
@@ -62,8 +76,13 @@ public class TrafficCollectionService {
                     HttpStatus.CONFLICT,
                     "Invalid traffic collection configuration"
             );
+
+        } finally {
+
+            activeCollections.remove(deviceId);
         }
     }
+
 
     public List<Metric> findRecent(
             Long deviceId,

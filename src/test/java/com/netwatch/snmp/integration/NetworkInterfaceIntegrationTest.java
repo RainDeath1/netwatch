@@ -1,5 +1,5 @@
 
-package com.netwatch.snmp;
+package com.netwatch.snmp.integration;
 
 import com.netwatch.snmp.entity.NetworkInterface;
 import com.netwatch.snmp.model.DiscoveredInterface;

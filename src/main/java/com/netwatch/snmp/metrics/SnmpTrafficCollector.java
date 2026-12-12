@@ -2,13 +2,13 @@
 package com.netwatch.snmp.metrics;
 
 import com.netwatch.probe.model.ProbeTarget;
-
 import com.netwatch.snmp.client.SnmpQueryClient;
 import com.netwatch.snmp.entity.NetworkInterface;
 import com.netwatch.snmp.service.NetworkInterfaceService;
 import com.netwatch.snmp.service.TrafficMetricService;
 import com.netwatch.snmp.service.TrafficMetricService.TrafficSample;
 
+import org.snmp4j.smi.Counter32;
 import org.snmp4j.smi.Counter64;
 import org.snmp4j.smi.TimeTicks;
 import org.snmp4j.smi.OID;
@@ -39,6 +39,18 @@ public class SnmpTrafficCollector {
 
     private static final String IF_DISCONTINUITY =
             "1.3.6.1.2.1.31.1.1.1.19";
+
+    private static final String IF_IN_ERRORS =
+            "1.3.6.1.2.1.2.2.1.14";
+
+    private static final String IF_OUT_ERRORS =
+            "1.3.6.1.2.1.2.2.1.20";
+
+    private static final String IF_IN_DISCARDS =
+            "1.3.6.1.2.1.2.2.1.13";
+
+    private static final String IF_OUT_DISCARDS =
+            "1.3.6.1.2.1.2.2.1.19";
 
     private static final String SYS_UP_TIME =
             "1.3.6.1.2.1.1.3.0";
@@ -85,21 +97,49 @@ public class SnmpTrafficCollector {
                 readColumn(
                         target,
                         IF_HC_IN_OCTETS,
-                        true
+                        Counter64.class
                 );
 
         Map<Integer, BigDecimal> outgoing =
                 readColumn(
                         target,
                         IF_HC_OUT_OCTETS,
-                        true
+                        Counter64.class
                 );
 
         Map<Integer, BigDecimal> discontinuity =
                 readColumn(
                         target,
                         IF_DISCONTINUITY,
-                        false
+                        TimeTicks.class
+                );
+
+        Map<Integer, BigDecimal> inErrors =
+                readColumn(
+                        target,
+                        IF_IN_ERRORS,
+                        Counter32.class
+                );
+
+        Map<Integer, BigDecimal> outErrors =
+                readColumn(
+                        target,
+                        IF_OUT_ERRORS,
+                        Counter32.class
+                );
+
+        Map<Integer, BigDecimal> inDiscards =
+                readColumn(
+                        target,
+                        IF_IN_DISCARDS,
+                        Counter32.class
+                );
+
+        Map<Integer, BigDecimal> outDiscards =
+                readColumn(
+                        target,
+                        IF_OUT_DISCARDS,
+                        Counter32.class
                 );
 
         long uptimeAfter = readUptime(target);
@@ -134,7 +174,12 @@ public class SnmpTrafficCollector {
                             item.getId(),
                             in,
                             out,
-                            discontinuity.get(index)
+                            discontinuity.get(index),
+                            item.getSpeedBps(),
+                            inErrors.get(index),
+                            outErrors.get(index),
+                            inDiscards.get(index),
+                            outDiscards.get(index)
                     )
             );
         }
@@ -181,7 +226,8 @@ public class SnmpTrafficCollector {
     private Map<Integer, BigDecimal> readColumn(
             ProbeTarget target,
             String rootOid,
-            boolean counter64) throws IOException {
+            Class<? extends Variable> expectedType)
+            throws IOException {
 
         Map<Integer, BigDecimal> result =
                 new HashMap<>();
@@ -212,10 +258,16 @@ public class SnmpTrafficCollector {
 
             Variable variable = binding.getVariable();
 
+            if (!expectedType.isInstance(variable)) {
+
+                throw new IOException(
+                        "Unexpected SNMP counter type"
+                );
+            }
+
             BigDecimal value;
 
-            if (counter64
-                    && variable instanceof Counter64 counter) {
+            if (variable instanceof Counter64 counter) {
 
                 value = new BigDecimal(
                         Long.toUnsignedString(
@@ -223,8 +275,13 @@ public class SnmpTrafficCollector {
                         )
                 );
 
-            } else if (!counter64
-                    && variable instanceof TimeTicks ticks) {
+            } else if (variable instanceof Counter32 counter) {
+
+                value = BigDecimal.valueOf(
+                        counter.getValue()
+                );
+
+            } else if (variable instanceof TimeTicks ticks) {
 
                 value = BigDecimal.valueOf(
                         ticks.getValue()
@@ -233,7 +290,7 @@ public class SnmpTrafficCollector {
             } else {
 
                 throw new IOException(
-                        "Unexpected SNMP counter type"
+                        "Unsupported SNMP counter type"
                 );
             }
 

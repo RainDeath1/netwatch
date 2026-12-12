@@ -11,9 +11,14 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.io.IOException;
 import java.util.List;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 @Service
 public class InterfaceDiscoveryService {
+
+    private final Set<Long> activeDiscoveries =
+            ConcurrentHashMap.newKeySet();
 
     private final SnmpTargetService targetService;
     private final SnmpInterfaceDiscovery discovery;
@@ -38,11 +43,30 @@ public class InterfaceDiscoveryService {
                 checkId
         );
 
-        List<DiscoveredInterface> interfaces;
+        if (!activeDiscoveries.add(deviceId)) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Interface discovery is already running"
+            );
+        }
 
         try {
 
-            interfaces = discovery.discover(target);
+            List<DiscoveredInterface> interfaces =
+                    discovery.discover(target);
+
+            int saved = interfaceService.saveDiscovered(
+                    deviceId,
+                    interfaces
+            );
+
+            return new DiscoveryResult(
+                    deviceId,
+                    checkId,
+                    interfaces.size(),
+                    saved
+            );
 
         } catch (IOException exception) {
 
@@ -58,19 +82,11 @@ public class InterfaceDiscoveryService {
                     HttpStatus.CONFLICT,
                     "Invalid SNMP discovery configuration"
             );
+
+        } finally {
+
+            activeDiscoveries.remove(deviceId);
         }
-
-        int saved = interfaceService.saveDiscovered(
-                deviceId,
-                interfaces
-        );
-
-        return new DiscoveryResult(
-                deviceId,
-                checkId,
-                interfaces.size(),
-                saved
-        );
     }
 
     public record DiscoveryResult(

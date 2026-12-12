@@ -1,5 +1,5 @@
 
-package com.netwatch.snmp;
+package com.netwatch.snmp.integration;
 
 import com.netwatch.snmp.enums.SnmpVersion;
 import com.netwatch.snmp.model.SnmpProfile;

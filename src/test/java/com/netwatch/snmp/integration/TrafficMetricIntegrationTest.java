@@ -1,5 +1,5 @@
 
-package com.netwatch.snmp;
+package com.netwatch.snmp.integration;
 
 import com.netwatch.snmp.entity.Metric;
 import com.netwatch.snmp.model.DiscoveredInterface;
@@ -272,6 +272,71 @@ class TrafficMetricIntegrationTest {
         assertValue(IN_OCTETS, maximum);
         assertValue(OUT_OCTETS, maximum);
     }
+
+
+    @Test
+    void shouldSaveExtendedMetricsAndUtilization() {
+
+        TrafficSample first = new TrafficSample(
+                interfaceId,
+                new BigDecimal("100000"),
+                new BigDecimal("50000"),
+                BigDecimal.ZERO,
+                1_000_000L,
+                new BigDecimal("10"),
+                new BigDecimal("2"),
+                new BigDecimal("5"),
+                new BigDecimal("1")
+        );
+
+        int firstSaved = metricService.saveSamples(
+                deviceId,
+                START,
+                10000,
+                List.of(first)
+        );
+
+        assertEquals(8, firstSaved);
+
+        TrafficSample second = new TrafficSample(
+                interfaceId,
+                new BigDecimal("150000"),
+                new BigDecimal("75000"),
+                BigDecimal.ZERO,
+                1_000_000L,
+                new BigDecimal("15"),
+                new BigDecimal("3"),
+                new BigDecimal("7"),
+                new BigDecimal("2")
+        );
+
+        int secondSaved = metricService.saveSamples(
+                deviceId,
+                START.plusSeconds(10),
+                11000,
+                List.of(second)
+        );
+
+        assertEquals(12, secondSaved);
+
+        assertValue(IN_ERRORS, "15");
+        assertValue(OUT_ERRORS, "3");
+
+        assertValue(IN_DISCARDS, "7");
+        assertValue(OUT_DISCARDS, "2");
+
+        assertValue(IN_BPS, "40000");
+        assertValue(OUT_BPS, "20000");
+
+        assertValue(IN_UTILIZATION, "4");
+        assertValue(OUT_UTILIZATION, "2");
+
+        assertEquals(
+                20L,
+                repository.countByInterfaceId(interfaceId)
+        );
+    }
+
 
     private int save(
             Instant collectedAt,

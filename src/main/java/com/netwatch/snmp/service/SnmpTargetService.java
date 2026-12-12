@@ -61,4 +61,68 @@ public class SnmpTargetService {
 
         return targets.getFirst();
     }
+
+    public List<ScheduledTarget> findScheduledTargets() {
+
+        return jdbcTemplate.query(
+                """
+                SELECT
+                    d.id AS device_id,
+                    MIN(c.id) AS check_id
+                FROM devices d
+                JOIN monitoring_checks c
+                    ON c.device_id = d.id
+                JOIN snmp_profiles p
+                    ON p.device_id = d.id
+                WHERE d.enabled = TRUE
+                  AND c.enabled = TRUE
+                  AND c.check_type = 'SNMP'
+                  AND p.enabled = TRUE
+                  AND EXISTS (
+                      SELECT 1
+                      FROM network_interfaces ni
+                      WHERE ni.device_id = d.id
+                  )
+                GROUP BY d.id
+                HAVING COUNT(*) = 1
+                ORDER BY d.id
+                """,
+                (rs, rowNum) -> new ScheduledTarget(
+                        rs.getLong("device_id"),
+                        rs.getLong("check_id")
+                )
+        );
+    }
+
+    public record ScheduledTarget(
+            Long deviceId,
+            Long checkId
+    ) {}
+
+    public List<ScheduledTarget> findDiscoveryTargets() {
+
+        return jdbcTemplate.query(
+                """
+                SELECT
+                    d.id AS device_id,
+                    MIN(c.id) AS check_id
+                FROM devices d
+                JOIN monitoring_checks c
+                    ON c.device_id = d.id
+                JOIN snmp_profiles p
+                    ON p.device_id = d.id
+                WHERE d.enabled = TRUE
+                  AND c.enabled = TRUE
+                  AND c.check_type = 'SNMP'
+                  AND p.enabled = TRUE
+                GROUP BY d.id
+                HAVING COUNT(*) = 1
+                ORDER BY d.id
+                """,
+                (rs, rowNum) -> new ScheduledTarget(
+                        rs.getLong("device_id"),
+                        rs.getLong("check_id")
+                )
+        );
+    }
 }

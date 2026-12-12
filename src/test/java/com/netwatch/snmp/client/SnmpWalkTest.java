@@ -1,5 +1,5 @@
 
-package com.netwatch.snmp;
+package com.netwatch.snmp.client;
 
 import com.netwatch.probe.model.ProbeTarget;
 import com.netwatch.probe.security.ProbeTargetPolicy;

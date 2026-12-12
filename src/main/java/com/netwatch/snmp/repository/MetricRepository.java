@@ -40,4 +40,10 @@ public interface MetricRepository
             Long interfaceId,
             Pageable pageable
     );
+
+    List<Metric>
+    findAllByDeviceIdAndInterfaceIdIsNullOrderByCollectedAtDescIdDesc(
+            Long deviceId,
+            Pageable pageable
+    );
 }

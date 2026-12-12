@@ -22,7 +22,13 @@ public record IncidentResponse(
         IncidentStatus status,
         Instant openedAt,
         Instant resolvedAt,
-        Long durationSeconds
+        Long durationSeconds,
+
+        Long triggerId,
+        String triggerName,
+        String metricName,
+        Long interfaceId,
+        String sourceType
 
 ) {
 }

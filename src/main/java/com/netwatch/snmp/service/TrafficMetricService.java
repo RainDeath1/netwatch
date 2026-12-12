@@ -33,6 +33,24 @@ public class TrafficMetricService {
     public static final String OUT_BPS =
             "interface.out.bps";
 
+    public static final String IN_ERRORS =
+            "interface.in.errors";
+
+    public static final String OUT_ERRORS =
+            "interface.out.errors";
+
+    public static final String IN_DISCARDS =
+            "interface.in.discards";
+
+    public static final String OUT_DISCARDS =
+            "interface.out.discards";
+
+    public static final String IN_UTILIZATION =
+            "interface.in.utilization";
+
+    public static final String OUT_UTILIZATION =
+            "interface.out.utilization";
+
     public static final String UPTIME =
             "interface.agent.uptime";
 
@@ -76,6 +94,26 @@ public class TrafficMetricService {
         for (TrafficSample sample : samples) {
 
             Long interfaceId = sample.interfaceId();
+
+            addOptionalCounter(
+                    metrics, deviceId, interfaceId,
+                    IN_ERRORS, sample.inErrors(), collectedAt
+            );
+
+            addOptionalCounter(
+                    metrics, deviceId, interfaceId,
+                    OUT_ERRORS, sample.outErrors(), collectedAt
+            );
+
+            addOptionalCounter(
+                    metrics, deviceId, interfaceId,
+                    IN_DISCARDS, sample.inDiscards(), collectedAt
+            );
+
+            addOptionalCounter(
+                    metrics, deviceId, interfaceId,
+                    OUT_DISCARDS, sample.outDiscards(), collectedAt
+            );
 
             Optional<Metric> previousIn =
                     latest(deviceId, interfaceId, IN_OCTETS);
@@ -185,19 +223,21 @@ public class TrafficMetricService {
                 continue;
             }
 
+
             calculateRate(
                     previousIn.get().getMetricValue(),
                     sample.inOctets(),
                     previousTime,
                     collectedAt
             ).ifPresent(rate ->
-                    addMetric(
+                    addRateMetrics(
                             metrics,
                             deviceId,
                             interfaceId,
                             IN_BPS,
+                            IN_UTILIZATION,
                             rate,
-                            "bps",
+                            sample.speedBps(),
                             collectedAt
                     )
             );
@@ -208,16 +248,18 @@ public class TrafficMetricService {
                     previousTime,
                     collectedAt
             ).ifPresent(rate ->
-                    addMetric(
+                    addRateMetrics(
                             metrics,
                             deviceId,
                             interfaceId,
                             OUT_BPS,
+                            OUT_UTILIZATION,
                             rate,
-                            "bps",
+                            sample.speedBps(),
                             collectedAt
                     )
             );
+
         }
 
         repository.saveAll(metrics);
@@ -267,6 +309,87 @@ public class TrafficMetricService {
         return Optional.of(rate);
     }
 
+
+    private void addOptionalCounter(
+            List<Metric> metrics,
+            Long deviceId,
+            Long interfaceId,
+            String metricName,
+            BigDecimal value,
+            Instant collectedAt) {
+
+        if (value != null && value.signum() >= 0) {
+
+            addMetric(
+                    metrics,
+                    deviceId,
+                    interfaceId,
+                    metricName,
+                    value,
+                    "packets",
+                    collectedAt
+            );
+        }
+    }
+
+    public static Optional<BigDecimal> calculateUtilization(
+            BigDecimal trafficBps,
+            Long speedBps) {
+
+        if (trafficBps == null
+                || trafficBps.signum() < 0
+                || speedBps == null
+                || speedBps <= 0) {
+
+            return Optional.empty();
+        }
+
+        return Optional.of(
+                trafficBps
+                        .multiply(BigDecimal.valueOf(100))
+                        .divide(
+                                BigDecimal.valueOf(speedBps),
+                                6,
+                                RoundingMode.HALF_UP
+                        )
+        );
+    }
+
+    private void addRateMetrics(
+            List<Metric> metrics,
+            Long deviceId,
+            Long interfaceId,
+            String rateName,
+            String utilizationName,
+            BigDecimal rate,
+            Long speedBps,
+            Instant collectedAt) {
+
+        addMetric(
+                metrics,
+                deviceId,
+                interfaceId,
+                rateName,
+                rate,
+                "bps",
+                collectedAt
+        );
+
+        calculateUtilization(rate, speedBps)
+                .ifPresent(utilization ->
+                        addMetric(
+                                metrics,
+                                deviceId,
+                                interfaceId,
+                                utilizationName,
+                                utilization,
+                                "%",
+                                collectedAt
+                        )
+                );
+    }
+
+
     private Optional<Metric> latest(
             Long deviceId,
             Long interfaceId,
@@ -305,7 +428,31 @@ public class TrafficMetricService {
             Long interfaceId,
             BigDecimal inOctets,
             BigDecimal outOctets,
-            BigDecimal discontinuityTicks
+            BigDecimal discontinuityTicks,
+            Long speedBps,
+            BigDecimal inErrors,
+            BigDecimal outErrors,
+            BigDecimal inDiscards,
+            BigDecimal outDiscards
     ) {
+
+        public TrafficSample(
+                Long interfaceId,
+                BigDecimal inOctets,
+                BigDecimal outOctets,
+                BigDecimal discontinuityTicks) {
+
+            this(
+                    interfaceId,
+                    inOctets,
+                    outOctets,
+                    discontinuityTicks,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null
+            );
+        }
     }
 }
