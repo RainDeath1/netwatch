@@ -24,6 +24,7 @@ import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.*;
 import static org.junit.jupiter.api.Assertions.*;
 
+@org.springframework.context.annotation.Import(com.netwatch.security.support.AuthenticatedApiTestSupport.TestUsersConfiguration.class)
 @SpringBootTest(
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = {
@@ -213,7 +214,7 @@ class NotificationHistoryApiTest {
     @Test
     void shouldFindNotificationById() {
 
-        given()
+        com.netwatch.security.support.AuthenticatedApiTestSupport.given(port)
                 .port(port)
 
                 .when()
@@ -237,7 +238,7 @@ class NotificationHistoryApiTest {
     @Test
     void shouldReturnNotificationHistory() {
 
-        given()
+        com.netwatch.security.support.AuthenticatedApiTestSupport.given(port)
                 .port(port)
 
                 .when()
@@ -261,7 +262,7 @@ class NotificationHistoryApiTest {
 
         resolveIncident(anotherIncidentId);
 
-        List<Long> incidentIds = given()
+        List<Long> incidentIds = com.netwatch.security.support.AuthenticatedApiTestSupport.given(port)
                 .port(port)
                 .queryParam("incidentId", incidentId)
 
@@ -288,7 +289,7 @@ class NotificationHistoryApiTest {
     @Test
     void shouldFilterBySettingId() {
 
-        List<Long> settingIds = given()
+        List<Long> settingIds = com.netwatch.security.support.AuthenticatedApiTestSupport.given(port)
                 .port(port)
                 .queryParam("settingId", emailSettingId)
 
@@ -313,7 +314,7 @@ class NotificationHistoryApiTest {
     @Test
     void shouldFilterByChannel() {
 
-        given()
+        com.netwatch.security.support.AuthenticatedApiTestSupport.given(port)
                 .port(port)
                 .queryParam("channel", "TELEGRAM")
 
@@ -330,7 +331,7 @@ class NotificationHistoryApiTest {
     @Test
     void shouldFilterByStatus() {
 
-        given()
+        com.netwatch.security.support.AuthenticatedApiTestSupport.given(port)
                 .port(port)
                 .queryParam("status", "FAILED")
 
@@ -345,7 +346,7 @@ class NotificationHistoryApiTest {
                 .body("[0].errorMessage",
                         equalTo("Telegram unavailable"));
 
-        given()
+        com.netwatch.security.support.AuthenticatedApiTestSupport.given(port)
                 .port(port)
                 .queryParam("status", "SENT")
 
@@ -356,7 +357,7 @@ class NotificationHistoryApiTest {
                 .statusCode(200)
                 .body("size()", equalTo(1));
 
-        given()
+        com.netwatch.security.support.AuthenticatedApiTestSupport.given(port)
                 .port(port)
                 .queryParam("status", "PENDING")
 
@@ -371,7 +372,7 @@ class NotificationHistoryApiTest {
     @Test
     void shouldFilterByEventType() {
 
-        given()
+        com.netwatch.security.support.AuthenticatedApiTestSupport.given(port)
                 .port(port)
                 .queryParam("eventType", "RECOVERY")
 
@@ -388,7 +389,7 @@ class NotificationHistoryApiTest {
     @Test
     void shouldCombineFilters() {
 
-        given()
+        com.netwatch.security.support.AuthenticatedApiTestSupport.given(port)
                 .port(port)
                 .queryParam("incidentId", incidentId)
                 .queryParam("settingId", emailSettingId)
@@ -434,7 +435,7 @@ class NotificationHistoryApiTest {
                 incidentId
         );
 
-        List<Long> firstPage = given()
+        List<Long> firstPage = com.netwatch.security.support.AuthenticatedApiTestSupport.given(port)
                 .port(port)
                 .queryParam("incidentId", incidentId)
                 .queryParam("limit", 2)
@@ -450,7 +451,7 @@ class NotificationHistoryApiTest {
                 .jsonPath()
                 .getList("id", Long.class);
 
-        List<Long> secondPage = given()
+        List<Long> secondPage = com.netwatch.security.support.AuthenticatedApiTestSupport.given(port)
                 .port(port)
                 .queryParam("incidentId", incidentId)
                 .queryParam("limit", 2)
@@ -480,7 +481,7 @@ class NotificationHistoryApiTest {
     @Test
     void shouldReturnNotFoundForMissingNotification() {
 
-        given()
+        com.netwatch.security.support.AuthenticatedApiTestSupport.given(port)
                 .port(port)
 
                 .when()
@@ -493,7 +494,7 @@ class NotificationHistoryApiTest {
     @Test
     void shouldRejectInvalidPagination() {
 
-        given()
+        com.netwatch.security.support.AuthenticatedApiTestSupport.given(port)
                 .port(port)
                 .queryParam("limit", 0)
 
@@ -503,7 +504,7 @@ class NotificationHistoryApiTest {
                 .then()
                 .statusCode(400);
 
-        given()
+        com.netwatch.security.support.AuthenticatedApiTestSupport.given(port)
                 .port(port)
                 .queryParam("limit", 501)
 
@@ -513,7 +514,7 @@ class NotificationHistoryApiTest {
                 .then()
                 .statusCode(400);
 
-        given()
+        com.netwatch.security.support.AuthenticatedApiTestSupport.given(port)
                 .port(port)
                 .queryParam("offset", -1)
 
@@ -557,7 +558,7 @@ class NotificationHistoryApiTest {
                 recoveryId
         );
 
-        Response response = given()
+        Response response = com.netwatch.security.support.AuthenticatedApiTestSupport.given(port)
                 .port(port)
 
                 .when()

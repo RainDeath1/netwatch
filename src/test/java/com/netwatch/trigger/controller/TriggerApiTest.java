@@ -27,6 +27,7 @@ import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.*;
 import static org.junit.jupiter.api.Assertions.*;
 
+@org.springframework.context.annotation.Import(com.netwatch.security.support.AuthenticatedApiTestSupport.TestUsersConfiguration.class)
 @SpringBootTest(
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = {
@@ -135,7 +136,7 @@ class TriggerApiTest {
 
         Long id = createAndGetId(request());
 
-        given()
+        com.netwatch.security.support.AuthenticatedApiTestSupport.given(port)
                 .port(port)
 
                 .when()
@@ -164,7 +165,7 @@ class TriggerApiTest {
 
         createAndGetId(another);
 
-        given()
+        com.netwatch.security.support.AuthenticatedApiTestSupport.given(port)
                 .port(port)
                 .queryParam("deviceId", deviceId)
 
@@ -179,7 +180,7 @@ class TriggerApiTest {
     @Test
     void shouldReturnNotFoundForMissingTrigger() {
 
-        given()
+        com.netwatch.security.support.AuthenticatedApiTestSupport.given(port)
                 .port(port)
 
                 .when()
@@ -261,7 +262,7 @@ class TriggerApiTest {
         body.put("severity", "CRITICAL");
         body.put("requiredSamples", 5);
 
-        given()
+        com.netwatch.security.support.AuthenticatedApiTestSupport.given(port)
                 .port(port)
                 .contentType(ContentType.JSON)
                 .body(body)
@@ -308,7 +309,7 @@ class TriggerApiTest {
                 "system.memory.utilization"
         );
 
-        given()
+        com.netwatch.security.support.AuthenticatedApiTestSupport.given(port)
                 .port(port)
                 .contentType(ContentType.JSON)
                 .body(body)
@@ -338,7 +339,7 @@ class TriggerApiTest {
                 id
         );
 
-        given()
+        com.netwatch.security.support.AuthenticatedApiTestSupport.given(port)
                 .port(port)
                 .queryParam("enabled", false)
 
@@ -353,7 +354,7 @@ class TriggerApiTest {
                 .body("recoveryCount", equalTo(0))
                 .body("lastValue", nullValue());
 
-        given()
+        com.netwatch.security.support.AuthenticatedApiTestSupport.given(port)
                 .port(port)
 
                 .when()
@@ -365,7 +366,7 @@ class TriggerApiTest {
                 .body("sourceType", equalTo("TRIGGER"))
                 .body("resolvedAt", notNullValue());
 
-        given()
+        com.netwatch.security.support.AuthenticatedApiTestSupport.given(port)
                 .port(port)
                 .queryParam("enabled", true)
 
@@ -394,7 +395,7 @@ class TriggerApiTest {
         createOpenIncident(firstTrigger);
         createOpenIncident(secondTrigger);
 
-        given()
+        com.netwatch.security.support.AuthenticatedApiTestSupport.given(port)
                 .port(port)
                 .queryParam("triggerId", firstTrigger)
                 .queryParam("sourceType", "TRIGGER")
@@ -440,7 +441,7 @@ class TriggerApiTest {
     private Response createTrigger(
             Map<String, Object> body) {
 
-        return given()
+        return com.netwatch.security.support.AuthenticatedApiTestSupport.given(port)
                 .port(port)
                 .contentType(ContentType.JSON)
                 .body(body)

@@ -25,6 +25,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.*;
 
+@org.springframework.context.annotation.Import(com.netwatch.security.support.AuthenticatedApiTestSupport.TestUsersConfiguration.class)
 @SpringBootTest(
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT
 )
@@ -194,7 +195,7 @@ class MonitoringCheckApiTest {
                         equalTo("Monitoring check already exists"))
                 .body("$", not(hasKey("trace")));
 
-        given()
+        com.netwatch.security.support.AuthenticatedApiTestSupport.given(port)
                 .port(port)
                 .when()
                 .get("/api/checks")
@@ -237,7 +238,7 @@ class MonitoringCheckApiTest {
                 }
                 """.formatted(deviceId);
 
-        given()
+        com.netwatch.security.support.AuthenticatedApiTestSupport.given(port)
                 .port(port)
                 .contentType(ContentType.JSON)
                 .body(request)
@@ -262,14 +263,14 @@ class MonitoringCheckApiTest {
                 .jsonPath()
                 .getLong("id");
 
-        given()
+        com.netwatch.security.support.AuthenticatedApiTestSupport.given(port)
                 .port(port)
                 .when()
                 .delete("/api/checks/{id}", checkId)
                 .then()
                 .statusCode(204);
 
-        given()
+        com.netwatch.security.support.AuthenticatedApiTestSupport.given(port)
                 .port(port)
                 .when()
                 .get("/api/checks/{id}", checkId)
@@ -296,7 +297,7 @@ class MonitoringCheckApiTest {
                 additionalFields
         );
 
-        return given()
+        return com.netwatch.security.support.AuthenticatedApiTestSupport.given(port)
                 .port(port)
                 .contentType(ContentType.JSON)
                 .body(request)

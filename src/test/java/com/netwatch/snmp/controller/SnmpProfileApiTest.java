@@ -1,9 +1,13 @@
-
 package com.netwatch.snmp.controller;
 
 import com.netwatch.snmp.enums.SnmpVersion;
 import com.netwatch.snmp.model.SnmpProfile;
 import com.netwatch.snmp.repository.SnmpProfileRepository;
+
+import com.netwatch.security.support.AuthenticatedApiTestSupport;
+
+import io.restassured.http.ContentType;
+import io.restassured.response.Response;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.AfterEach;
@@ -12,6 +16,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -20,16 +25,13 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
-import java.time.Duration;
-
+import static com.netwatch.security.support.AuthenticatedApiTestSupport.given;
 import static org.junit.jupiter.api.Assertions.*;
 
+@Import(AuthenticatedApiTestSupport.TestUsersConfiguration.class)
 @SpringBootTest(
-        webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT
+        webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+        properties = "netwatch.security.bootstrap.enabled=false"
 )
 @Testcontainers
 class SnmpProfileApiTest {
@@ -75,11 +77,6 @@ class SnmpProfileApiTest {
     @Autowired
     private SnmpProfileRepository repository;
 
-    private final HttpClient client =
-            HttpClient.newBuilder()
-                    .connectTimeout(Duration.ofSeconds(5))
-                    .build();
-
     private Long deviceId;
 
     @BeforeEach
@@ -117,7 +114,7 @@ class SnmpProfileApiTest {
     @Test
     void shouldCreateAndReadProfile() throws Exception {
 
-        HttpResponse<String> created = put(
+        Response created = put(
                 deviceId,
                 """
                 {
@@ -128,13 +125,13 @@ class SnmpProfileApiTest {
                 """
         );
 
-        assertEquals(200, created.statusCode(), created.body());
+        assertEquals(200, created.statusCode(), created.asString());
 
-        HttpResponse<String> response = get(deviceId);
+        Response response = get(deviceId);
 
-        assertEquals(200, response.statusCode(), response.body());
+        assertEquals(200, response.statusCode(), response.asString());
 
-        String body = response.body().replaceAll("\\s+", "");
+        String body = response.asString().replaceAll("\\s+", "");
 
         assertTrue(body.contains("\"version\":\"V3\""));
         assertTrue(body.contains("\"credentialKey\":\"LINUX\""));
@@ -168,7 +165,7 @@ class SnmpProfileApiTest {
                 .orElseThrow()
                 .id();
 
-        HttpResponse<String> updated = put(
+        Response updated = put(
                 deviceId,
                 """
                 {
@@ -179,7 +176,7 @@ class SnmpProfileApiTest {
                 """
         );
 
-        assertEquals(200, updated.statusCode(), updated.body());
+        assertEquals(200, updated.statusCode(), updated.asString());
 
         SnmpProfile profile = repository
                 .findByDeviceId(deviceId)
@@ -225,7 +222,7 @@ class SnmpProfileApiTest {
     @Test
     void shouldRejectInvalidCredentialKey() throws Exception {
 
-        HttpResponse<String> response = put(
+        Response response = put(
                 deviceId,
                 """
                 {
@@ -236,7 +233,7 @@ class SnmpProfileApiTest {
                 """
         );
 
-        assertEquals(400, response.statusCode(), response.body());
+        assertEquals(400, response.statusCode(), response.asString());
 
         assertTrue(
                 repository.findByDeviceId(deviceId).isEmpty()
@@ -246,7 +243,7 @@ class SnmpProfileApiTest {
     @Test
     void shouldRejectMissingVersion() throws Exception {
 
-        HttpResponse<String> response = put(
+        Response response = put(
                 deviceId,
                 """
                 {
@@ -256,7 +253,7 @@ class SnmpProfileApiTest {
                 """
         );
 
-        assertEquals(400, response.statusCode(), response.body());
+        assertEquals(400, response.statusCode(), response.asString());
 
         assertTrue(
                 repository.findByDeviceId(deviceId).isEmpty()
@@ -266,7 +263,7 @@ class SnmpProfileApiTest {
     @Test
     void shouldRejectMissingEnabledFlag() throws Exception {
 
-        HttpResponse<String> response = put(
+        Response response = put(
                 deviceId,
                 """
                 {
@@ -276,7 +273,7 @@ class SnmpProfileApiTest {
                 """
         );
 
-        assertEquals(400, response.statusCode(), response.body());
+        assertEquals(400, response.statusCode(), response.asString());
 
         assertTrue(
                 repository.findByDeviceId(deviceId).isEmpty()
@@ -317,61 +314,31 @@ class SnmpProfileApiTest {
         );
     }
 
-    private URI uri(Long id) {
+    private String path(Long id) {
 
-        return URI.create(
-                "http://127.0.0.1:"
-                        + port
-                        + "/api/devices/"
-                        + id
-                        + "/snmp-profile"
-        );
+        return "/api/devices/" + id + "/snmp-profile";
     }
 
-    private HttpResponse<String> get(Long id)
-            throws Exception {
+    private Response get(Long id) {
 
-        HttpRequest request = HttpRequest.newBuilder()
-                .uri(uri(id))
-                .timeout(Duration.ofSeconds(10))
-                .GET()
-                .build();
-
-        return client.send(
-                request,
-                HttpResponse.BodyHandlers.ofString()
-        );
+        return given(port)
+                .when()
+                .get(path(id));
     }
 
-    private HttpResponse<String> put(
-            Long id,
-            String body) throws Exception {
+    private Response put(Long id, String body) {
 
-        HttpRequest request = HttpRequest.newBuilder()
-                .uri(uri(id))
-                .timeout(Duration.ofSeconds(10))
-                .header("Content-Type", "application/json")
-                .PUT(HttpRequest.BodyPublishers.ofString(body))
-                .build();
-
-        return client.send(
-                request,
-                HttpResponse.BodyHandlers.ofString()
-        );
+        return given(port)
+                .contentType(ContentType.JSON)
+                .body(body)
+                .when()
+                .put(path(id));
     }
 
-    private HttpResponse<String> delete(Long id)
-            throws Exception {
+    private Response delete(Long id) {
 
-        HttpRequest request = HttpRequest.newBuilder()
-                .uri(uri(id))
-                .timeout(Duration.ofSeconds(10))
-                .DELETE()
-                .build();
-
-        return client.send(
-                request,
-                HttpResponse.BodyHandlers.ofString()
-        );
+        return given(port)
+                .when()
+                .delete(path(id));
     }
 }

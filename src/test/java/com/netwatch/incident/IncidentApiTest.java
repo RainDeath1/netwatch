@@ -1,7 +1,8 @@
-
 package com.netwatch.incident;
 
 import com.jayway.jsonpath.JsonPath;
+
+import com.netwatch.security.support.AuthenticatedApiTestSupport;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -9,6 +10,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -17,17 +19,14 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
-import java.time.Duration;
-
+import static com.netwatch.security.support.AuthenticatedApiTestSupport.given;
 import static org.junit.jupiter.api.Assertions.*;
 
+@Import(AuthenticatedApiTestSupport.TestUsersConfiguration.class)
 @SpringBootTest(
         webEnvironment =
-                SpringBootTest.WebEnvironment.RANDOM_PORT
+                SpringBootTest.WebEnvironment.RANDOM_PORT,
+        properties = "netwatch.security.bootstrap.enabled=false"
 )
 @Testcontainers
 class IncidentApiTest {
@@ -69,9 +68,6 @@ class IncidentApiTest {
 
     @Autowired
     private JdbcTemplate jdbcTemplate;
-
-    private final HttpClient client =
-            HttpClient.newHttpClient();
 
     private Long deviceId;
     private Long incidentId;
@@ -278,29 +274,13 @@ class IncidentApiTest {
             String path,
             int expectedStatus) throws Exception {
 
-        HttpRequest request =
-                HttpRequest.newBuilder()
-                        .uri(URI.create(
-                                "http://127.0.0.1:"
-                                        + port + path
-                        ))
-                        .timeout(Duration.ofSeconds(10))
-                        .GET()
-                        .build();
-
-        HttpResponse<String> response =
-                client.send(
-                        request,
-                        HttpResponse.BodyHandlers.ofString()
-                );
-
-        assertEquals(
-                expectedStatus,
-                response.statusCode(),
-                response.body()
-        );
-
-        return response.body();
+        return given(port)
+                .when()
+                .get(path)
+                .then()
+                .statusCode(expectedStatus)
+                .extract()
+                .asString();
     }
 
     private Long createDevice(

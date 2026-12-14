@@ -24,6 +24,7 @@ import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.*;
 import static org.junit.jupiter.api.Assertions.*;
 
+@org.springframework.context.annotation.Import(com.netwatch.security.support.AuthenticatedApiTestSupport.TestUsersConfiguration.class)
 @SpringBootTest(
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = {
@@ -123,7 +124,7 @@ class NotificationSettingApiTest {
 
         Long id = createAndGetId(emailRequest());
 
-        given()
+        com.netwatch.security.support.AuthenticatedApiTestSupport.given(port)
                 .port(port)
 
                 .when()
@@ -149,7 +150,7 @@ class NotificationSettingApiTest {
 
         Long disabledId = createAndGetId(disabled);
 
-        List<Long> enabledIds = given()
+        List<Long> enabledIds = com.netwatch.security.support.AuthenticatedApiTestSupport.given(port)
                 .port(port)
                 .queryParam("enabled", true)
                 .queryParam("limit", 500)
@@ -166,7 +167,7 @@ class NotificationSettingApiTest {
         assertTrue(enabledIds.contains(enabledId));
         assertFalse(enabledIds.contains(disabledId));
 
-        given()
+        com.netwatch.security.support.AuthenticatedApiTestSupport.given(port)
                 .port(port)
                 .queryParam("enabled", false)
 
@@ -177,7 +178,7 @@ class NotificationSettingApiTest {
                 .statusCode(200)
                 .body("enabled", everyItem(equalTo(false)));
 
-        given()
+        com.netwatch.security.support.AuthenticatedApiTestSupport.given(port)
                 .port(port)
                 .queryParam("limit", 1)
                 .queryParam("offset", 0)
@@ -201,7 +202,7 @@ class NotificationSettingApiTest {
         body.put("minSeverity", "CRITICAL");
         body.put("notifyOnRecovery", false);
 
-        given()
+        com.netwatch.security.support.AuthenticatedApiTestSupport.given(port)
                 .port(port)
                 .contentType(ContentType.JSON)
                 .body(body)
@@ -219,7 +220,7 @@ class NotificationSettingApiTest {
                 .body("recipient",
                         equalTo("noc@example.test"));
 
-        given()
+        com.netwatch.security.support.AuthenticatedApiTestSupport.given(port)
                 .port(port)
 
                 .when()
@@ -236,7 +237,7 @@ class NotificationSettingApiTest {
 
         Long id = createAndGetId(emailRequest());
 
-        given()
+        com.netwatch.security.support.AuthenticatedApiTestSupport.given(port)
                 .port(port)
                 .queryParam("enabled", false)
 
@@ -247,7 +248,7 @@ class NotificationSettingApiTest {
                 .statusCode(200)
                 .body("enabled", equalTo(false));
 
-        given()
+        com.netwatch.security.support.AuthenticatedApiTestSupport.given(port)
                 .port(port)
 
                 .when()
@@ -257,7 +258,7 @@ class NotificationSettingApiTest {
                 .statusCode(200)
                 .body("enabled", equalTo(false));
 
-        given()
+        com.netwatch.security.support.AuthenticatedApiTestSupport.given(port)
                 .port(port)
                 .queryParam("enabled", true)
 
@@ -335,7 +336,7 @@ class NotificationSettingApiTest {
         Map<String, Object> body =
                 telegramRequest("123456789");
 
-        given()
+        com.netwatch.security.support.AuthenticatedApiTestSupport.given(port)
                 .port(port)
                 .contentType(ContentType.JSON)
                 .body(body)
@@ -359,7 +360,7 @@ class NotificationSettingApiTest {
                 "another@example.test"
         );
 
-        given()
+        com.netwatch.security.support.AuthenticatedApiTestSupport.given(port)
                 .port(port)
                 .contentType(ContentType.JSON)
                 .body(body)
@@ -374,7 +375,7 @@ class NotificationSettingApiTest {
     @Test
     void shouldReturnNotFoundForMissingSetting() {
 
-        given()
+        com.netwatch.security.support.AuthenticatedApiTestSupport.given(port)
                 .port(port)
 
                 .when()
@@ -383,7 +384,7 @@ class NotificationSettingApiTest {
                 .then()
                 .statusCode(404);
 
-        given()
+        com.netwatch.security.support.AuthenticatedApiTestSupport.given(port)
                 .port(port)
                 .queryParam("enabled", false)
 
@@ -397,7 +398,7 @@ class NotificationSettingApiTest {
     @Test
     void shouldRejectInvalidPagination() {
 
-        given()
+        com.netwatch.security.support.AuthenticatedApiTestSupport.given(port)
                 .port(port)
                 .queryParam("limit", 0)
 
@@ -407,7 +408,7 @@ class NotificationSettingApiTest {
                 .then()
                 .statusCode(400);
 
-        given()
+        com.netwatch.security.support.AuthenticatedApiTestSupport.given(port)
                 .port(port)
                 .queryParam("limit", 501)
 
@@ -417,7 +418,7 @@ class NotificationSettingApiTest {
                 .then()
                 .statusCode(400);
 
-        given()
+        com.netwatch.security.support.AuthenticatedApiTestSupport.given(port)
                 .port(port)
                 .queryParam("offset", -1)
 
@@ -458,7 +459,7 @@ class NotificationSettingApiTest {
     private Response createSetting(
             Map<String, Object> body) {
 
-        return given()
+        return com.netwatch.security.support.AuthenticatedApiTestSupport.given(port)
                 .port(port)
                 .contentType(ContentType.JSON)
                 .body(body)

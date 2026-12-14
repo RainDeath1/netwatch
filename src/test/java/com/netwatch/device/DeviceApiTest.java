@@ -1,23 +1,34 @@
 
 package com.netwatch.device;
 
+import com.netwatch.security.support.AuthenticatedApiTestSupport;
+
 import io.restassured.http.ContentType;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.context.annotation.Import;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
-import static io.restassured.RestAssured.given;
+import static com.netwatch.security.support.AuthenticatedApiTestSupport.given;
 import static org.hamcrest.Matchers.*;
 
+@Import(AuthenticatedApiTestSupport.TestUsersConfiguration.class)
 @SpringBootTest(
-        webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT
+        webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+        properties = {
+                "netwatch.scheduler.enabled=false",
+                "netwatch.security.bootstrap.enabled=false"
+        }
 )
 @Testcontainers
 class DeviceApiTest {
@@ -30,10 +41,23 @@ class DeviceApiTest {
                     .withPassword("test");
 
     @DynamicPropertySource
-    static void configureDatabase(DynamicPropertyRegistry registry) {
-        registry.add("spring.datasource.url", postgres::getJdbcUrl);
-        registry.add("spring.datasource.username", postgres::getUsername);
-        registry.add("spring.datasource.password", postgres::getPassword);
+    static void configureDatabase(
+            DynamicPropertyRegistry registry) {
+
+        registry.add(
+                "spring.datasource.url",
+                postgres::getJdbcUrl
+        );
+
+        registry.add(
+                "spring.datasource.username",
+                postgres::getUsername
+        );
+
+        registry.add(
+                "spring.datasource.password",
+                postgres::getPassword
+        );
     }
 
     @LocalServerPort
@@ -44,21 +68,28 @@ class DeviceApiTest {
 
     @BeforeEach
     void cleanDatabase() {
+
         deviceRepository.deleteAll();
     }
 
     @Test
     void shouldCreateDevice() {
 
-        given()
-                .port(port)
+        given(port)
                 .contentType(ContentType.JSON)
-                .body(deviceJson("Debian-01", "SERVER", true))
+                .body(deviceJson(
+                        "Debian-01",
+                        "SERVER",
+                        true
+                ))
                 .when()
                 .post("/api/devices")
                 .then()
                 .statusCode(201)
-                .header("Location", startsWith("/api/devices/"))
+                .header(
+                        "Location",
+                        startsWith("/api/devices/")
+                )
                 .body("id", notNullValue())
                 .body("name", equalTo("Debian-01"))
                 .body("deviceType", equalTo("SERVER"))
@@ -68,26 +99,43 @@ class DeviceApiTest {
     @Test
     void shouldGetAllDevices() {
 
-        createDevice("Debian-01", "SERVER", true);
-        createDevice("Router-01", "ROUTER", true);
+        createDevice(
+                "Debian-01",
+                "SERVER",
+                true
+        );
 
-        given()
-                .port(port)
+        createDevice(
+                "Router-01",
+                "ROUTER",
+                true
+        );
+
+        given(port)
                 .when()
                 .get("/api/devices")
                 .then()
                 .statusCode(200)
                 .body("size()", equalTo(2))
-                .body("name", hasItems("Debian-01", "Router-01"));
+                .body(
+                        "name",
+                        hasItems(
+                                "Debian-01",
+                                "Router-01"
+                        )
+                );
     }
 
     @Test
     void shouldGetDeviceById() {
 
-        long id = createDevice("Switch-01", "SWITCH", true);
+        long id = createDevice(
+                "Switch-01",
+                "SWITCH",
+                true
+        );
 
-        given()
-                .port(port)
+        given(port)
                 .when()
                 .get("/api/devices/{id}", id)
                 .then()
@@ -99,10 +147,13 @@ class DeviceApiTest {
     @Test
     void shouldUpdateDevice() {
 
-        long id = createDevice("Debian-01", "SERVER", true);
+        long id = createDevice(
+                "Debian-01",
+                "SERVER",
+                true
+        );
 
-        given()
-                .port(port)
+        given(port)
                 .contentType(ContentType.JSON)
                 .body(deviceJson(
                         "Debian-Updated",
@@ -113,25 +164,33 @@ class DeviceApiTest {
                 .put("/api/devices/{id}", id)
                 .then()
                 .statusCode(200)
-                .body("name", equalTo("Debian-Updated"))
-                .body("deviceType", equalTo("VIRTUAL_MACHINE"))
+                .body(
+                        "name",
+                        equalTo("Debian-Updated")
+                )
+                .body(
+                        "deviceType",
+                        equalTo("VIRTUAL_MACHINE")
+                )
                 .body("enabled", equalTo(false));
     }
 
     @Test
     void shouldDeleteDevice() {
 
-        long id = createDevice("Router-01", "ROUTER", true);
+        long id = createDevice(
+                "Router-01",
+                "ROUTER",
+                true
+        );
 
-        given()
-                .port(port)
+        given(port)
                 .when()
                 .delete("/api/devices/{id}", id)
                 .then()
                 .statusCode(204);
 
-        given()
-                .port(port)
+        given(port)
                 .when()
                 .get("/api/devices/{id}", id)
                 .then()
@@ -141,15 +200,18 @@ class DeviceApiTest {
     @Test
     void shouldReturnNotFound() {
 
-        given()
-                .port(port)
+        given(port)
                 .when()
                 .get("/api/devices/999999")
                 .then()
                 .statusCode(404)
                 .body("status", equalTo(404))
-                .body("detail",
-                        equalTo("Device not found with id: 999999"));
+                .body(
+                        "detail",
+                        equalTo(
+                                "Device not found with id: 999999"
+                        )
+                );
     }
 
     @Test
@@ -163,8 +225,7 @@ class DeviceApiTest {
                 }
                 """;
 
-        given()
-                .port(port)
+        given(port)
                 .contentType(ContentType.JSON)
                 .body(invalidJson)
                 .when()
@@ -178,12 +239,25 @@ class DeviceApiTest {
     @Test
     void shouldFilterDevices() {
 
-        createDevice("Debian-01", "SERVER", true);
-        createDevice("Debian-02", "SERVER", false);
-        createDevice("Router-01", "ROUTER", true);
+        createDevice(
+                "Debian-01",
+                "SERVER",
+                true
+        );
 
-        given()
-                .port(port)
+        createDevice(
+                "Debian-02",
+                "SERVER",
+                false
+        );
+
+        createDevice(
+                "Router-01",
+                "ROUTER",
+                true
+        );
+
+        given(port)
                 .queryParam("name", "debian")
                 .queryParam("deviceType", "SERVER")
                 .queryParam("enabled", true)
@@ -200,10 +274,13 @@ class DeviceApiTest {
             String type,
             boolean enabled) {
 
-        return given()
-                .port(port)
+        return given(port)
                 .contentType(ContentType.JSON)
-                .body(deviceJson(name, type, enabled))
+                .body(deviceJson(
+                        name,
+                        type,
+                        enabled
+                ))
                 .when()
                 .post("/api/devices")
                 .then()
@@ -225,6 +302,10 @@ class DeviceApiTest {
                     "deviceType": "%s",
                     "enabled": %s
                 }
-                """.formatted(name, type, enabled);
+                """.formatted(
+                name,
+                type,
+                enabled
+        );
     }
 }

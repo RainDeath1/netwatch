@@ -46,3 +46,7 @@ management:
 netwatch:
   probe:
     allowed-hosts: "127.0.0.1/32"
+
+  topology:
+    max-interface-age-seconds: 300
+    max-metric-age-seconds: 180
