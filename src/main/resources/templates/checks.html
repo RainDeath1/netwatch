@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>NetWatch — Проверки</title>
+    <link rel="stylesheet" th:href="@{/css/dashboard.css}">
+    <link rel="stylesheet" th:href="@{/css/devices.css}">
+    <link rel="stylesheet" th:href="@{/css/checks.css}">
+    <script defer th:src="@{/js/checks.js(v='172')}"></script>
+</head>
+<body><div class="app-shell">
+    <aside th:replace="~{fragments/shell :: sidebar}"></aside>
+    <div class="workspace">
+        <header th:replace="~{fragments/shell :: header}"></header>
+        <main class="content" id="check-page" th:attr="data-can-edit=${canEdit},data-can-delete=${isAdmin},data-api=@{/api/checks},data-devices=@{/api/devices},data-csrf=@{/api/auth/csrf},data-login=@{/login}">
+            <div class="page-heading"><div><p class="eyebrow">МОНИТОРИНГ</p><h1>Проверки</h1><p class="muted">Настройка и состояние опроса оборудования</p></div>
+                <button th:if="${canEdit}" id="add-check" type="button" class="primary" disabled>+ Добавить проверку</button></div>
+            <section class="panel">
+                <form id="check-filters" class="filters">
+                    <label>Название<input name="name" placeholder="Поиск по названию"></label>
+                    <label>Устройство<select name="deviceId"><option value="">Все устройства</option></select></label>
+                    <label>Тип<select name="checkType"><option value="">Все типы</option><option>ICMP</option><option>TCP</option><option>HTTP</option><option>SNMP</option></select></label>
+                    <label>Статус<select name="status"><option value="">Все статусы</option><option>UP</option><option>DOWN</option><option>UNKNOWN</option></select></label>
+                    <label>Мониторинг<select name="enabled"><option value="">Все</option><option value="true">Включён</option><option value="false">Отключён</option></select></label>
+                    <button type="submit" class="refresh">Найти</button><button type="reset" class="refresh">Сбросить</button>
+                </form>
+                <div class="panel-heading device-heading"><div><h2>Список проверок</h2><p id="check-count" aria-live="polite">Загрузка…</p></div><button id="reload-checks" type="button" class="refresh">↻ Обновить</button></div>
+                <p id="check-notice" class="notice" role="status" hidden></p>
+                <div class="table-wrap"><table><thead><tr><th>ID</th><th>Проверка / устройство</th><th>Тип</th><th>Порт / Endpoint</th><th>Интервал / тайм-аут</th><th>Порог</th><th>Статус</th><th>Мониторинг</th><th>Важность</th><th th:if="${canEdit}">Действия</th></tr></thead><tbody id="check-rows"></tbody></table></div>
+            </section>
+            <p class="data-note">Статус показывает последний известный результат. Отключённая проверка может сохранять прежний статус. Данные обновляются по кнопке «Обновить».</p>
+            <dialog th:if="${canEdit}" id="check-dialog" aria-labelledby="check-dialog-title">
+                <form id="check-form">
+                    <div class="dialog-heading"><h2 id="check-dialog-title">Проверка</h2><button type="button" id="close-check" class="refresh" aria-label="Закрыть">×</button></div>
+                    <div class="form-grid">
+                        <label>Устройство *<select name="deviceId" required><option value="">Выберите устройство</option></select></label>
+                        <label>Название *<input name="name" required></label>
+                        <label>Тип *<select name="checkType" required><option>ICMP</option><option>TCP</option><option>HTTP</option><option>SNMP</option></select></label>
+                        <label id="port-label" hidden>Порт *<input type="number" name="port" min="1" max="65535" step="1"></label>
+                        <label id="endpoint-label" class="wide" hidden>HTTP endpoint *<input name="endpoint" placeholder="http://127.0.0.1:8080/actuator/health"></label>
+                        <label>Интервал (сек.) *<input type="number" name="intervalSeconds" min="1" max="86400" step="1" value="60" required></label>
+                        <label>Тайм-аут (мс) *<input type="number" name="timeoutMs" min="100" max="60000" step="1" value="5000" required></label>
+                        <label>Порог ошибок *<input type="number" name="failureThreshold" min="1" max="100" step="1" value="3" required></label>
+                        <label class="wide check-label"><input type="checkbox" name="enabled" checked> Мониторинг включён</label>
+                    </div>
+                    <p id="form-error" class="notice error" role="alert" hidden></p>
+                    <div class="dialog-actions"><button type="button" class="refresh" id="cancel-check">Отмена</button><button type="submit" class="primary" id="save-check">Сохранить</button></div>
+                </form>
+            </dialog>
+            <dialog th:if="${canEdit}" id="severity-dialog" aria-labelledby="severity-title">
+                <form id="severity-form"><div class="dialog-heading"><h2 id="severity-title">Важность аварии</h2><button id="close-severity" type="button" class="refresh" aria-label="Закрыть">×</button></div>
+                    <div class="form-grid"><label class="wide">Уровень<select name="severity" required><option>WARNING</option><option>MINOR</option><option>AVERAGE</option><option>MAJOR</option><option>CRITICAL</option></select></label></div>
+                    <p id="severity-error" class="notice error" role="alert" hidden></p>
+                    <div class="dialog-actions"><button type="button" id="cancel-severity" class="refresh">Отмена</button><button type="submit" id="save-severity" class="primary">Сохранить</button></div>
+                </form>
+            </dialog>
+            <footer>NetWatch · Infrastructure Monitoring</footer>
+        </main>
+    </div>
+</div></body></html>

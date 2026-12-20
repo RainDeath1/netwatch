@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<body>
+<aside class="sidebar" th:fragment="sidebar">
+    <a class="brand" th:href="@{/dashboard}">
+        <svg class="brand-icon" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+            <rect x="1" y="1" width="30" height="30" rx="8" stroke="currentColor" stroke-width="1.5"/>
+            <path d="M5 16h6l3-8 5 16 3-8h5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span>NetWatch<small>NETWORK MONITORING</small></span>
+    </a>
+    <nav aria-label="Основное меню">
+        <p class="nav-label">МОНИТОРИНГ</p>
+        <a class="nav-item" th:classappend="${activePage == 'dashboard' ? 'active' : ''}" th:attr="aria-current=${activePage == 'dashboard' ? 'page' : null}" th:href="@{/dashboard}"><span class="nav-symbol">▦</span>Dashboard</a>
+        <a class="nav-item" th:classappend="${activePage == 'devices' ? 'active' : ''}" th:attr="aria-current=${activePage == 'devices' ? 'page' : null}" th:href="@{/devices}"><span class="nav-symbol">▤</span>Оборудование</a>
+        <a class="nav-item" th:classappend="${activePage == 'checks' ? 'active' : ''}" th:attr="aria-current=${activePage == 'checks' ? 'page' : null}" th:href="@{/checks}"><span class="nav-symbol">◎</span>Проверки</a>
+        <a class="nav-item" th:classappend="${activePage == 'incidents' ? 'active' : ''}" th:attr="aria-current=${activePage == 'incidents' ? 'page' : null}" th:href="@{/incidents}"><span class="nav-symbol">△</span>Аварии</a>
+        <a class="nav-item" th:classappend="${activePage == 'triggers' ? 'active' : ''}" th:attr="aria-current=${activePage == 'triggers' ? 'page' : null}" th:href="@{/triggers}"><span class="nav-symbol">◇</span>Триггеры</a>
+        <a class="nav-item" th:classappend="${activePage == 'topology' ? 'active' : ''}" th:attr="aria-current=${activePage == 'topology' ? 'page' : null}" th:href="@{/topology}"><span class="nav-symbol">⌘</span>Топология</a>
+        <a class="nav-item" th:classappend="${activePage == 'metrics' ? 'active' : ''}" th:attr="aria-current=${activePage == 'metrics' ? 'page' : null}" th:href="@{/metrics}"><span class="nav-symbol">≋</span>Метрики</a>
+        <p class="nav-label">АНАЛИТИКА</p>
+        <a class="nav-item" th:classappend="${activePage == 'sla' ? 'active' : ''}" th:attr="aria-current=${activePage == 'sla' ? 'page' : null}" th:href="@{/sla}"><span class="nav-symbol">◷</span>SLA и доступность</a>
+        <a class="nav-item" th:classappend="${activePage == 'reports' ? 'active' : ''}" th:attr="aria-current=${activePage == 'reports' ? 'page' : null}" th:href="@{/reports}"><span class="nav-symbol">▧</span>Отчёты</a>
+        <a th:if="${isAdmin == true or (roles != null and #strings.contains(roles, 'OPERATOR'))}" class="nav-item"
+           th:classappend="${activePage == 'notifications' ? 'active' : ''}"
+           th:attr="aria-current=${activePage == 'notifications' ? 'page' : null}"
+           th:href="@{/notifications}"><span class="nav-symbol">✉</span>Уведомления</a>
+        <div th:if="${isAdmin}" data-testid="admin-menu">
+            <p class="nav-label">АДМИНИСТРИРОВАНИЕ</p>
+        <a class="nav-item" th:classappend="${activePage == 'users' ? 'active' : ''}" th:attr="aria-current=${activePage == 'users' ? 'page' : null}" th:href="@{/users}"><span class="nav-symbol">♧</span>Пользователи</a>
+        <a class="nav-item" th:classappend="${activePage == 'audit' ? 'active' : ''}" th:attr="aria-current=${activePage == 'audit' ? 'page' : null}" th:href="@{/audit}"><span class="nav-symbol">≡</span>Журнал аудита</a>
+            <a class="nav-item" th:href="@{/swagger-ui/index.html}"><span class="nav-symbol">⌗</span>Swagger API</a>
+        </div>
+    </nav>
+    <p class="sidebar-note">NetWatch · Infrastructure Monitoring</p>
+</aside>
+<header class="topbar" th:fragment="header">
+    <div class="breadcrumb">NetWatch <span>/</span> <b th:text="${activePage == 'notifications' ? 'Уведомления' : activePage == 'audit' ? 'Журнал аудита' : activePage == 'users' ? 'Пользователи' : (activePage == 'account' ? 'Мой профиль' : (activePage == 'reports' ? 'Отчёты' : (activePage == 'sla' ? 'SLA и доступность' : (activePage == 'topology' ? 'Топология' : (activePage == 'metrics' ? 'Метрики' : (activePage == 'incidents' ? 'Аварии' : (activePage == 'triggers' ? 'Триггеры' : (activePage == 'checks' ? 'Проверки' : (activePage == 'devices' ? 'Оборудование' : 'Dashboard')))))))))}">Dashboard</b></div>
+    <div class="account">
+        <div class="identity"><a th:href="@{/account}" title="Мой профиль и смена пароля"><strong th:text="${username}">user</strong></a><small th:text="${roles}">VIEWER</small></div>
+        <form id="nw-logout" method="post" th:action="@{/logout}"
+              th:attr="data-login=@{/login},data-check=@{/dashboard},data-header=${_csrf.headerName},data-param=${_csrf.parameterName}">
+            <button class="logout" type="submit" title="Выйти из NetWatch · 21.0.2">Выйти</button>
+            <div hidden role="alert" style="position:fixed;z-index:2000;right:16px;top:72px;max-width:min(360px,85vw);background:#172338;color:white;padding:18px;border-radius:10px;border:1px solid #fead58;white-space:normal">
+                <span></span> <a style="color:#70d7ff" th:href="@{/dashboard}">Обновить страницу</a>
+            </div>
+        </form>
+        <script defer th:src="@{/js/netwatch-logout-2102.js}"></script>
+    </div>
+</header>
+</body>
+</html>

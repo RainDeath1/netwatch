@@ -22,16 +22,16 @@ public class InterfaceDiscoveryService {
 
     private final SnmpTargetService targetService;
     private final SnmpInterfaceDiscovery discovery;
-    private final NetworkInterfaceService interfaceService;
+    private final InterfacePollService pollService;
 
     public InterfaceDiscoveryService(
             SnmpTargetService targetService,
             SnmpInterfaceDiscovery discovery,
-            NetworkInterfaceService interfaceService) {
+            InterfacePollService pollService) {
 
         this.targetService = targetService;
         this.discovery = discovery;
-        this.interfaceService = interfaceService;
+        this.pollService = pollService;
     }
 
     public DiscoveryResult discover(
@@ -56,7 +56,7 @@ public class InterfaceDiscoveryService {
             List<DiscoveredInterface> interfaces =
                     discovery.discover(target);
 
-            int saved = interfaceService.saveDiscovered(
+            int saved = pollService.savePoll(
                     deviceId,
                     interfaces
             );

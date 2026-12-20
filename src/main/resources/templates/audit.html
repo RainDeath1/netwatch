@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>NetWatch — Журнал аудита</title>
+    <link rel="stylesheet" th:href="@{/css/dashboard.css}">
+    <link rel="stylesheet" th:href="@{/css/audit.css}">
+    <script defer th:src="@{/js/audit.js}"></script>
+</head>
+<body>
+<div class="app-shell">
+    <aside th:replace="~{fragments/shell :: sidebar}"></aside>
+    <div class="workspace">
+        <header th:replace="~{fragments/shell :: header}"></header>
+        <main class="content" id="audit" th:attr="data-api=@{/api/audit},data-login=@{/login}">
+            <div class="page-heading">
+                <div><div class="eyebrow">Администрирование</div>
+                    <h1>Журнал аудита</h1>
+                    <p class="muted">Входы, изменения настроек и отказы в доступе. Время указано по часам браузера.</p>
+                </div>
+                <button class="refresh" id="reload">↻ Обновить</button>
+            </div>
+            <section class="panel">
+                <form id="filters">
+                    <label>Пользователь<input name="username" maxlength="100" placeholder="Часть логина"></label>
+                    <label>Раздел<select name="category">
+                        <option value="">Все разделы</option><option value="AUTH">Вход и выход</option>
+                        <option value="USER">Пользователи</option><option value="DEVICE">Оборудование</option>
+                        <option value="CHECK">Проверки</option><option value="TRIGGER">Триггеры</option>
+                        <option value="MAP">Карты</option><option value="LINK">Соединения</option>
+                        <option value="NOTIFICATION">Уведомления</option><option value="AUDIT">Журнал аудита</option>
+                    </select></label>
+                    <label>Результат<select name="result"><option value="">Все результаты</option>
+                        <option value="SUCCESS">Успешно</option><option value="FAILURE">Ошибка</option>
+                        <option value="DENIED">Доступ запрещён</option></select></label>
+                    <label>С<input name="from" type="datetime-local"></label>
+                    <label>До (не включая)<input name="to" type="datetime-local"></label>
+                    <button type="submit">Найти</button><button type="reset">Сбросить</button>
+                </form>
+                <div class="table-wrap">
+                    <table><thead><tr><th>Дата и время</th><th>Пользователь</th><th>Действие</th>
+                    <th>ID объекта</th><th>Результат</th><th>HTTP</th><th>IP-адрес</th></tr></thead>
+                    <tbody id="events"></tbody></table>
+                </div>
+                <div class="paging"><span id="summary" role="status"></span>
+                    <button id="prev" disabled>← Назад</button><button id="next" disabled>Далее →</button></div>
+            </section>
+        </main>
+    </div>
+</div>
+</body>
+</html>

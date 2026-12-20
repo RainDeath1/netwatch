@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>NetWatch — Отчёты</title>
+    <link rel="stylesheet" th:href="@{/css/dashboard.css}">
+    <link rel="stylesheet" th:href="@{/css/devices.css}">
+    <link rel="stylesheet" th:href="@{/css/reports.css}">
+    <script defer th:src="@{/js/report-export.js}"></script>
+    <script defer th:src="@{/js/reports.js}"></script>
+</head>
+<body>
+<div class="app-shell">
+    <aside th:replace="~{fragments/shell :: sidebar}"></aside>
+    <div class="workspace">
+        <header th:replace="~{fragments/shell :: header}"></header>
+        <main class="content" id="reports" th:attr="data-devices=@{/api/devices},data-api=@{/api/reports},data-login=@{/login},data-vendor=@{/js/report-vendor/}">
+            <div class="page-heading"><div>
+                <p class="eyebrow">АНАЛИТИКА</p>
+                <h1>Отчёты</h1>
+                <p class="muted">Выберите период и оборудование. В выгрузку попадут все строки сформированного отчёта.</p>
+            </div></div>
+            <section class="panel report-box">
+                <form id="filters">
+                    <label>Отчёт<select id="type">
+                        <option value="summary">Сводка инфраструктуры</option>
+                        <option value="devices">Оборудование</option>
+                        <option value="incidents">Аварии</option>
+                        <option value="sla">SLA и доступность</option>
+                        <option value="interfaces">Сетевые интерфейсы</option>
+                        <option value="triggers">Триггеры</option>
+                    </select></label>
+                    <label>Устройство<select id="device"><option value="">Все устройства</option></select></label>
+                    <label>Период<select id="period">
+                        <option value="1">Последний час</option>
+                        <option value="24" selected>Последние 24 часа</option>
+                        <option value="168">Последние 7 дней</option>
+                        <option value="720">Последние 30 дней</option>
+                        <option value="custom">Свой период</option>
+                    </select></label>
+                    <label hidden>С<input type="datetime-local" step="1" id="from" disabled required></label>
+                    <label hidden>По<input type="datetime-local" step="1" id="to" disabled required></label>
+                    <label hidden>Цель SLA, %<input id="target" type="number" min="0.000001" max="100" step="0.000001" required value="99.9" disabled></label>
+                    <button class="primary" id="build" disabled>Сформировать</button>
+                </form>
+                <p id="notice" role="status" aria-live="polite">Загрузка устройств…</p>
+            </section>
+            <section class="panel report-box" id="preview" hidden>
+                <div class="report-tools">
+                    <h2 id="title"></h2>
+                    <div id="export">
+                        <button class="refresh" data-format="xlsx">Excel</button>
+                        <button class="refresh" data-format="csv">CSV</button>
+                        <button class="refresh" data-format="pdf">PDF</button>
+                    </div>
+                </div>
+                <p id="context"></p><p id="note"></p>
+                <div class="table-wrap" tabindex="0" aria-label="Таблица отчёта">
+                    <table><thead id="head"></thead><tbody id="rows"></tbody></table>
+                </div>
+                <div class="report-tools"><span id="count"></span>
+                    <div><button class="refresh" id="prev">← Назад</button> <button class="refresh" id="next">Далее →</button></div>
+                </div>
+            </section>
+            <footer>NetWatch · Infrastructure Monitoring</footer>
+        </main>
+    </div>
+</div>
+</body>
+</html>

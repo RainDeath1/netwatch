@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>NetWatch — Уведомления</title>
+    <link rel="stylesheet" th:href="@{/css/dashboard.css}">
+    <link rel="stylesheet" th:href="@{/css/notifications.css}">
+    <script defer th:src="@{/js/notifications.js}"></script>
+</head>
+<body>
+<div class="app-shell">
+    <aside th:replace="~{fragments/shell :: sidebar}"></aside>
+    <div class="workspace">
+        <header th:replace="~{fragments/shell :: header}"></header>
+<main class="content" id="notice" th:attr="data-api=@{/api/notifications},data-login=@{/login},data-header=${_csrf.headerName},data-token=${_csrf.token}">
+  <div class="page-heading">
+    <div><div class="eyebrow">МОНИТОРИНГ</div><h1>Уведомления</h1>
+    <p class="muted">Сообщения об авариях и восстановлении сервисов</p></div>
+    <button class="refresh" id="refresh">↻ Обновить</button>
+  </div>
+  <div class="bar switch">
+    <button type="button" id="history" aria-pressed="true">История отправок</button>
+    <button type="button" id="settings" aria-pressed="false" th:if="${isAdmin}">Правила</button>
+    <span class="tag good" th:if="${dispatcher}">Планировщик включён</span>
+    <span class="tag caution" th:unless="${dispatcher}">Планировщик выключен</span>
+  </div>
+  <p class="data-note" th:unless="${dispatcher}">На этом экземпляре очередь не обрабатывается. Для запуска отправки нужен параметр -WithNotifications.</p>
+  <section class="panel">
+    <form id="filter">
+      <label>Статус<select name="status"><option value="">Все статусы</option><option value="PENDING">В очереди</option><option value="PROCESSING">Отправляется</option><option value="SENT">Отправлено</option><option value="FAILED">Ошибка</option></select></label>
+      <label>Канал<select name="channel"><option value="">Все каналы</option><option value="EMAIL">Email</option><option value="TELEGRAM">Telegram</option></select></label>
+      <label>Событие<select name="eventType"><option value="">Все события</option><option value="PROBLEM">Авария</option><option value="RECOVERY">Восстановление</option></select></label>
+      <label>ID аварии<input name="incidentId" placeholder="Любой" inputmode="numeric" pattern="[1-9][0-9]{0,18}"></label>
+      <label>Создано с<input type="datetime-local" name="from"></label>
+      <label>До (не включая)<input type="datetime-local" name="to"></label>
+      <div class="bar"><button class="primary">Найти</button><button type="reset">Сбросить</button></div>
+    </form>
+    <div id="controls" hidden th:if="${isAdmin}">
+      <div class="bar"><label>Активность<select id="enabled"><option value="">Все правила</option><option value="true">Включённые</option><option value="false">Отключённые</option></select></label>
+      <button class="primary" id="add">+ Добавить правило</button></div>
+      <p class="muted">Отключение правила останавливает создание новых отправок. Сообщения в очереди сохраняются.</p>
+    </div>
+    <div class="table-wrap"><table><thead><tr id="head"></tr></thead><tbody id="rows"></tbody></table></div>
+    <div class="bar paging"><span id="summary" role="status"></span><button disabled id="prev">← Назад</button><button disabled id="next">Далее →</button></div>
+  </section>
+  <p class="data-note" id="zone">Время указано по часам браузера. Статус «Отправлено» означает, что почтовый сервер или Telegram принял сообщение.</p>
+  <dialog id="details" aria-labelledby="caption"><h2 id="caption"></h2><dl></dl><form method="dialog"><button>Закрыть</button></form></dialog>
+  <dialog id="editor" th:if="${isAdmin}" aria-labelledby="title">
+    <form id="rule">
+      <h2 id="title">Новое правило</h2>
+      <label>Название<input name="name" required maxlength="100" pattern=".*\S.*" placeholder="Например, Дежурная смена"></label>
+      <label>Канал<select name="channel"><option value="EMAIL">Email</option><option value="TELEGRAM">Telegram</option></select></label>
+      <label><span id="address"></span><input name="recipient" maxlength="255" autocomplete="off" required></label>
+      <small>После сохранения канал и получателя можно сменить только созданием нового правила.</small>
+      <label>Минимальная важность<select name="minSeverity"><option>WARNING</option><option>MINOR</option><option>AVERAGE</option><option selected>MAJOR</option><option>CRITICAL</option></select></label>
+      <label class="check"><input type="checkbox" name="notifyOnRecovery" checked> Сообщать о восстановлении</label>
+      <label class="check"><input type="checkbox" name="enabled"> Включить правило</label>
+      <div id="error" role="alert"></div>
+      <div class="bar"><button class="primary" id="save">Сохранить</button><button id="cancel" type="button">Отмена</button></div>
+    </form>
+  </dialog>
+</main>
+</div>
+</div>
+</body>
+</html>

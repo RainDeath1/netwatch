@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>NetWatch — Мой профиль</title>
+    <link rel="stylesheet" th:href="@{/css/dashboard.css}">
+    <link rel="stylesheet" th:href="@{/css/users.css}">
+    <script defer th:src="@{/js/users.js(v=2001)}"></script>
+</head>
+<body>
+<div class="app-shell">
+    <aside th:replace="~{fragments/shell :: sidebar}"></aside>
+    <div class="workspace">
+        <header th:replace="~{fragments/shell :: header}"></header>
+        <main class="content" id="accounts" th:attr="data-api=@{/api/users},data-self=${username},data-login=@{/login},data-password=@{/api/auth/password},data-token=${_csrf.token},data-header=${_csrf.headerName}">
+            <div class="page-heading"><div><p class="eyebrow">МОЙ ПРОФИЛЬ</p>
+                <h1 th:text="${username}"></h1><p class="muted" th:text="${roles}"></p></div></div>
+            <form class="panel" id="form" method="post">
+                <h2>Смена пароля</h2>
+                <p class="muted">После смены пароля потребуется заново войти на всех устройствах.</p>
+                <input type="text" hidden autocomplete="username" th:value="${username}">
+                <label>Текущий пароль<input name="currentPassword" type="password" required autocomplete="current-password"></label>
+                    <label>Новый пароль<input type="password" name="password" required minlength="12" autocomplete="new-password">
+                        <small>От 12 символов, максимум 72 байта в UTF-8.</small></label>
+                    <label>Повторите пароль<input type="password" name="repeat" required autocomplete="new-password"></label>
+                    <p role="alert" id="error"></p>
+                <button class="refresh primary" id="save">Сменить пароль</button>
+            </form>
+        </main>
+    </div>
+</div>
+</body>
+</html>

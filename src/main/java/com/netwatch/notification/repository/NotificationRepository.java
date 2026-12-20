@@ -90,6 +90,17 @@ public class NotificationRepository {
             NotificationEventType eventType,
             int limit,
             int offset) {
+        return findAll(incidentId, settingId, channel, status, eventType, limit, offset, null, null);
+    }
+
+    public List<NotificationJob> findAll(
+            Long incidentId,
+            Long settingId,
+            NotificationChannel channel,
+            NotificationStatus status,
+            NotificationEventType eventType,
+            int limit,
+            int offset, Instant from, Instant to) {
 
         StringBuilder sql = new StringBuilder(
                 """
@@ -101,6 +112,15 @@ public class NotificationRepository {
 
         List<Object> parameters =
                 new ArrayList<>();
+
+        if (from != null) {
+            sql.append(" AND created_at >= ?");
+            parameters.add(java.sql.Timestamp.from(from));
+        }
+        if (to != null) {
+            sql.append(" AND created_at < ?");
+            parameters.add(java.sql.Timestamp.from(to));
+        }
 
         if (incidentId != null) {
 

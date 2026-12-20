@@ -1,9 +1,10 @@
 
 package com.netwatch.security.config;
 
+import com.netwatch.security.session.VersionedJdbcUserDetailsService;
+
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.jdbc.JdbcDaoImpl;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -24,7 +25,8 @@ public class SecurityIdentityConfiguration {
     public UserDetailsService userDetailsService(
             DataSource dataSource) {
 
-        JdbcDaoImpl service = new JdbcDaoImpl();
+        JdbcDaoImpl service =
+                new VersionedJdbcUserDetailsService();
 
         service.setDataSource(dataSource);
 

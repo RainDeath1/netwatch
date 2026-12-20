@@ -1,4 +1,3 @@
-
 package com.netwatch.snmp.client;
 
 import com.netwatch.probe.model.ProbeTarget;
@@ -35,6 +34,25 @@ public class SnmpQueryClient {
     private static final int MAX_WALK_RESULTS = 2048;
 
     private static final long MAX_WALK_DURATION_MS = 60000;
+
+    // Preserve the existing IOException / runtime exception contracts for other callers.
+    public static final class OidUnavailableException extends IOException {
+        public OidUnavailableException(String oid) {
+            super("Requested OID is unavailable: " + oid);
+        }
+    }
+
+    public static final class TargetNotAllowedException extends IllegalArgumentException {
+        public TargetNotAllowedException() {
+            super("SNMP target is not allowed");
+        }
+    }
+
+    public static final class ConfigurationException extends IllegalStateException {
+        public ConfigurationException(String message) {
+            super(message);
+        }
+    }
 
     private final ProbeTargetPolicy targetPolicy;
     private final SnmpProfileRepository profileRepository;
@@ -90,12 +108,17 @@ public class SnmpQueryClient {
 
             VariableBinding binding = response.get(0);
 
-            if (!requestedOid.equals(binding.getOid())
-                    || binding.isException()) {
+            if (!requestedOid.equals(binding.getOid())) {
+                throw new IOException("Unexpected SNMP response OID");
+            }
 
-                throw new IOException(
-                        "Requested OID is unavailable"
-                );
+            if (binding.isException()) {
+                int syntax = binding.getVariable().getSyntax();
+                if (syntax == SMIConstants.EXCEPTION_NO_SUCH_OBJECT
+                        || syntax == SMIConstants.EXCEPTION_NO_SUCH_INSTANCE) {
+                    throw new OidUnavailableException(requestedOid.toString());
+                }
+                throw new IOException("Requested OID is unavailable");
             }
 
             return binding;
@@ -245,9 +268,7 @@ public class SnmpQueryClient {
         if (target.host() == null
                 || !targetPolicy.isAllowed(target.host())) {
 
-            throw new IllegalArgumentException(
-                    "SNMP target is not allowed"
-            );
+            throw new TargetNotAllowedException();
         }
 
         if (target.port() == null
@@ -303,23 +324,17 @@ public class SnmpQueryClient {
         SnmpProfile profile = profileRepository
                 .findByDeviceId(target.deviceId())
                 .orElseThrow(() ->
-                        new IllegalStateException(
-                                "SNMP profile is not configured"
-                        )
+                        new ConfigurationException("SNMP profile is not configured")
                 );
 
         if (!profile.enabled()) {
 
-            throw new IllegalStateException(
-                    "SNMP profile is disabled"
-            );
+            throw new ConfigurationException("SNMP profile is disabled");
         }
 
         return credentialsResolver.resolve(profile)
                 .orElseThrow(() ->
-                        new IllegalStateException(
-                                "SNMP credentials are not configured"
-                        )
+                        new ConfigurationException("SNMP credentials are not configured")
                 );
     }
 

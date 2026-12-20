@@ -616,32 +616,39 @@ public class TopologyRepository {
     }
 
 
-    public List<Failure> findRcaFailures() {
+    @org.springframework.beans.factory.annotation.Value("${netwatch.topology.max-interface-age-seconds:300}")
+    private long rcaMaxAgeSeconds = 300;
 
-        return jdbcTemplate.query(
-                """
-                SELECT
-                    i.id AS incident_id,
-                    mc.device_id,
-                    i.opened_at
+    public List<Failure> findRcaFailures() {
+        return jdbcTemplate.query("""
+                SELECT i.id AS incident_id, mc.device_id, i.opened_at, mc.check_type AS kind,
+                       CAST(NULL AS bigint) AS interface_id, CAST(NULL AS text) AS interface_name,
+                       mc.name
                 FROM incidents i
-                JOIN monitoring_checks mc
-                    ON mc.id = i.check_id
-                JOIN devices d
-                    ON d.id = mc.device_id
-                WHERE i.status = 'OPEN'
-                  AND mc.check_type = 'ICMP'
-                  AND mc.status = 'DOWN'
-                  AND mc.enabled = TRUE
-                  AND d.enabled = TRUE
-                ORDER BY i.opened_at, i.id
-                """,
-                (rs, rowNum) -> new Failure(
-                        rs.getLong("incident_id"),
-                        rs.getLong("device_id"),
-                        readInstant(rs, "opened_at")
-                )
-        );
+                JOIN monitoring_checks mc ON mc.id = i.check_id
+                JOIN devices d ON d.id = mc.device_id
+                WHERE i.status = 'OPEN' AND mc.status = 'DOWN'
+                  AND mc.enabled AND d.enabled
+                  AND mc.check_type IN ('ICMP', 'SNMP', 'TCP', 'HTTP')
+                UNION ALL
+                SELECT i.id, t.device_id, i.opened_at, 'LINK_DOWN', t.interface_id, n.name, t.name
+                FROM incidents i
+                JOIN metric_triggers t ON t.id = i.trigger_id
+                JOIN devices d ON d.id = t.device_id
+                JOIN network_interfaces n ON n.id = t.interface_id AND n.device_id = t.device_id
+                WHERE i.status = 'OPEN' AND t.enabled AND d.enabled AND t.state = 'PROBLEM'
+                  AND t.metric_name = 'interface.link.down'
+                  AND t.comparison_operator = 'GT' AND t.last_value = 1
+                  AND n.admin_status = 'UP'
+                  AND n.oper_status IN ('DOWN', 'LOWER_LAYER_DOWN', 'NOT_PRESENT')
+                  AND n.last_polled_at BETWEEN statement_timestamp() - (? * INTERVAL '1 second')
+                                           AND statement_timestamp()
+                ORDER BY opened_at, incident_id
+                """, (rs, rowNum) -> new Failure(
+                rs.getLong("incident_id"), rs.getLong("device_id"),
+                readInstant(rs, "opened_at"), rs.getString("kind"),
+                rs.getObject("interface_id", Long.class), rs.getString("interface_name"),
+                rs.getString("name")), rcaMaxAgeSeconds);
     }
 
     public List<Connection> findRcaConnections() {
@@ -650,7 +657,8 @@ public class TopologyRepository {
                 """
                 SELECT DISTINCT
                     nl.source_device_id,
-                    nl.target_device_id
+                    nl.target_device_id,
+                    nl.source_interface_id, nl.target_interface_id
                 FROM network_links nl
                 JOIN devices source
                     ON source.id = nl.source_device_id
@@ -661,7 +669,9 @@ public class TopologyRepository {
                 """,
                 (rs, rowNum) -> new Connection(
                         rs.getLong("source_device_id"),
-                        rs.getLong("target_device_id")
+                        rs.getLong("target_device_id"),
+                        rs.getObject("source_interface_id", Long.class),
+                        rs.getObject("target_interface_id", Long.class)
                 )
         );
     }

@@ -1,0 +1,19 @@
+#accounts .tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+#accounts .primary{background:#2563eb;border-color:#3976ed;color:white}
+#accounts button:disabled{opacity:.55;cursor:wait}
+#accounts .primary:hover{background:#1d4ed8}
+#accounts .page-heading{flex-wrap:wrap}
+#accounts a,.identity a{color:var(--accent)}
+#accounts td{white-space:normal;overflow-wrap:anywhere;min-width:115px}
+#accounts td small{display:block;margin-top:4px}
+#accounts small,#count{color:var(--muted);font-size:12px}
+#accounts input,#accounts select{font:inherit;min-width:0;border-radius:7px;padding:10px;border:1px solid #42536b;background:#0b1220;color:var(--text)}
+#accounts dialog{width:min(440px,95vw);padding:0;border:1px solid #42536b;border-radius:14px;background:var(--panel);color:var(--text)}
+#accounts dialog::backdrop{background:#020615b8}
+#accounts form{display:grid;gap:15px;padding:24px;max-width:490px;font-size:14px;overflow-wrap:anywhere}
+#accounts label:not([hidden]){display:grid;gap:6px}
+#accounts p:empty{display:none}
+#accounts p{line-height:1.45}
+#error,#notice.failed{color:var(--red)}
+#notice{color:var(--green)}
+#accounts td .refresh{padding:6px 10px}

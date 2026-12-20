@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>NetWatch — Dashboard</title>
+    <link rel="stylesheet" th:href="@{/css/dashboard.css}">
+</head>
+<body>
+<div class="app-shell">
+    <aside th:replace="~{fragments/shell :: sidebar}"></aside>
+    <div class="workspace">
+        <header th:replace="~{fragments/shell :: header}"></header>
+        <main class="content">
+            <div class="page-heading">
+                <div><p class="eyebrow">ОБЗОР ИНФРАСТРУКТУРЫ</p><h1>Dashboard</h1><p class="muted">Текущее состояние мониторинга NetWatch</p></div>
+                <a class="refresh" th:href="@{/dashboard}">↻ Обновить</a>
+            </div>
+            <section class="kpis" aria-label="Показатели мониторинга">
+                <article class="kpi"><span class="kpi-label">Оборудование</span><strong data-testid="devices-total" th:text="${summary.devicesTotal()}">0</strong><small>Включено: <span th:text="${summary.devicesEnabled()}">0</span></small></article>
+                <article class="kpi"><span class="kpi-label">Активные проверки</span><strong data-testid="checks-enabled" th:text="${summary.checksEnabled()}">0</strong><small>Настроено всего: <span th:text="${summary.checksTotal()}">0</span></small></article>
+                <article class="kpi warning"><span class="kpi-label">Открытые аварии</span><strong data-testid="incidents-open" th:text="${summary.incidentsOpen()}">0</strong><small>Требуют внимания</small></article>
+                <article class="kpi critical"><span class="kpi-label">Критические аварии</span><strong data-testid="incidents-critical" th:text="${summary.incidentsCritical()}">0</strong><small>Открытые · CRITICAL</small></article>
+            </section>
+            <p class="data-note">Данные на момент загрузки страницы. Включённое оборудование не обязательно доступно по сети.</p>
+            <section class="panel" aria-labelledby="incidents-heading">
+                <div class="panel-heading"><div><h2 id="incidents-heading">Последние аварии</h2><p>До 8 последних событий, включая восстановленные</p></div></div>
+                <div class="table-wrap"><table>
+                    <thead><tr><th>ID</th><th>Событие</th><th>Важность</th><th>Статус</th><th>Открыта (время БД)</th></tr></thead>
+                    <tbody>
+                    <tr th:each="incident : ${incidents}">
+                        <td th:text="${incident.id()}"></td><td th:text="${incident.title()}"></td>
+                        <td><span class="tag" th:classappend="${incident.severity() == 'CRITICAL' || incident.severity() == 'MAJOR' ? 'danger' : 'caution'}" th:text="${incident.severity()}"></span></td>
+                        <td><span class="tag" th:classappend="${incident.status() == 'OPEN' ? 'danger' : 'good'}" th:text="${incident.status()}"></span></td>
+                        <td th:text="${incident.openedAt()}"></td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(incidents)}"><td colspan="5" class="empty">Нет зарегистрированных аварий.</td></tr>
+                    </tbody>
+                </table></div>
+            </section>
+            <section class="panel" aria-labelledby="devices-heading">
+                <div class="panel-heading"><div><h2 id="devices-heading">Оборудование</h2><p>До 8 последних добавленных устройств</p></div></div>
+                <div class="table-wrap"><table>
+                    <thead><tr><th>ID</th><th>Название</th><th>IP / Host</th><th>Тип</th><th>Мониторинг</th></tr></thead>
+                    <tbody>
+                    <tr th:each="device : ${devices}">
+                        <td th:text="${device.id()}"></td><td th:text="${device.name()}"></td><td th:text="${device.host()}"></td><td th:text="${device.type()}"></td>
+                        <td><span class="tag" th:classappend="${device.enabled() ? 'good' : 'neutral'}" th:text="${device.enabled() ? 'Включён' : 'Отключён'}"></span></td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(devices)}"><td colspan="5" class="empty">Оборудование пока не добавлено.</td></tr>
+                    </tbody>
+                </table></div>
+            </section>
+            <footer>NetWatch · Infrastructure Monitoring</footer>
+        </main>
+    </div>
+</div>
+</body>
+</html>

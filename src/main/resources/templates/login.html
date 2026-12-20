@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>NetWatch — Вход в систему</title>
+    <link rel="stylesheet" th:href="@{/css/login.css}">
+</head>
+<body class="login-page">
+    <header class="topbar">
+        <div class="brand">
+            <svg class="brand-icon" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+                <rect x="1" y="1" width="30" height="30" rx="8" stroke="currentColor" stroke-width="1.5"/>
+                <path d="M5 16h6l3-8 5 16 3-8h5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span>NetWatch</span>
+        </div>
+        <span class="product-label">Network Monitoring Platform</span>
+    </header>
+
+    <main class="login-main">
+        <section class="login-card" aria-labelledby="login-title">
+            <div class="eyebrow">NETWATCH / ACCESS</div>
+            <h1 id="login-title">Вход в систему</h1>
+            <p class="intro">Введите данные вашей учётной записи.</p>
+
+            <div class="notice notice-error" th:if="${param.error != null}" role="alert" data-testid="login-error">
+                Неверное имя пользователя или пароль, либо учётная запись недоступна.
+            </div>
+            <div class="notice notice-success" th:if="${param.logout != null}" role="status" data-testid="logout-success">
+                Вы успешно вышли из системы.
+            </div>
+
+            <form th:action="@{/login}" method="post" class="login-form">
+                <div class="field">
+                    <label for="username">Имя пользователя</label>
+                    <input id="username" name="username" type="text" placeholder="Введите логин"
+                           autocomplete="username" required autofocus>
+                </div>
+                <div class="field">
+                    <label for="password">Пароль</label>
+                    <input id="password" name="password" type="password" placeholder="Введите пароль"
+                           autocomplete="current-password" required>
+                </div>
+                <button type="submit">Войти в NetWatch</button>
+            </form>
+
+            <p class="security-note">
+                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+                    <path d="M12 22s7-3.5 7-10V5l-7-3-7 3v7c0 6.5 7 10 7 10Z"/>
+                    <path d="m9 12 2 2 4-4" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                Защищённая авторизация
+            </p>
+        </section>
+    </main>
+    <footer>NetWatch · Infrastructure Monitoring</footer>
+</body>
+</html>

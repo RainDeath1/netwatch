@@ -1,7 +1,12 @@
-
 package com.netwatch.security.config;
 
 import jakarta.servlet.DispatcherType;
+import org.springframework.security.web.access.AccessDeniedHandlerImpl;
+import org.springframework.security.web.csrf.CsrfException;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
+import com.netwatch.audit.AuditFilter;
+import org.springframework.security.web.csrf.CsrfFilter;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -9,9 +14,13 @@ import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpMethod;
 
 import org.springframework.security.config.Customizer;
-import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;    
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.web.SecurityFilterChain;
+import com.netwatch.security.session.SessionVersionFilter;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.web.context.SecurityContextHolderFilter;        
+
 
 @Configuration
 @EnableWebSecurity
@@ -28,7 +37,13 @@ public class SecurityConfiguration {
     @Bean
     @Order(1)
     public SecurityFilterChain apiSecurity(
-            HttpSecurity http) throws Exception {
+            HttpSecurity http, JdbcTemplate jdbcTemplate) throws Exception {        
+
+        http.addFilterBefore(new AuditFilter(jdbcTemplate), CsrfFilter.class);
+        http.addFilterAfter(
+                new SessionVersionFilter(jdbcTemplate),
+                SecurityContextHolderFilter.class
+        );
 
         http
                 .securityMatcher(
@@ -42,7 +57,6 @@ public class SecurityConfiguration {
                                 DispatcherType.ERROR
                         ).permitAll()
 
-                        // Health check
 
                         .requestMatchers(
                                 HttpMethod.GET,
@@ -53,7 +67,6 @@ public class SecurityConfiguration {
                                 "/actuator/**"
                         ).hasRole("ADMIN")
 
-                        // Authentication information
 
                         .requestMatchers(
                                 HttpMethod.GET,
@@ -61,7 +74,8 @@ public class SecurityConfiguration {
                                 "/api/auth/csrf"
                         ).hasAnyRole(READ_ROLES)
 
-                        // User management and audit
+
+                        .requestMatchers(HttpMethod.PUT, "/api/auth/password").hasAnyRole(READ_ROLES)
 
                         .requestMatchers(
                                 "/api/users",
@@ -70,14 +84,12 @@ public class SecurityConfiguration {
                                 "/api/audit/**"
                         ).hasRole("ADMIN")
 
-                        // Notification settings
 
                         .requestMatchers(
                                 "/api/notifications/settings",
                                 "/api/notifications/settings/**"
                         ).hasRole("ADMIN")
 
-                        // Notification history
 
                         .requestMatchers(
                                 HttpMethod.GET,
@@ -85,22 +97,22 @@ public class SecurityConfiguration {
                                 "/api/notifications/history/**"
                         ).hasAnyRole(WRITE_ROLES)
 
-                        // SNMP profiles
 
                         .requestMatchers(
                                 "/api/devices/*/snmp-profile"
                         ).hasRole("ADMIN")
 
-                        // Delete operations
+
 
                         .requestMatchers(
                                 HttpMethod.DELETE,
                                 "/api/devices/*",
                                 "/api/checks/*",
-                                "/api/topology/links/*"
+                                "/api/topology/links/*",
+                                "/api/topology/maps/*"
                         ).hasRole("ADMIN")
 
-                        // Read-only operations
+
 
                         .requestMatchers(
                                 HttpMethod.GET,
@@ -113,11 +125,11 @@ public class SecurityConfiguration {
                                 "/api/triggers",
                                 "/api/triggers/**",
                                 "/api/sla/**",
+                                "/api/reports/*",
                                 "/api/topology",
                                 "/api/topology/**"
                         ).hasAnyRole(READ_ROLES)
 
-                        // Create and execute operations
 
                         .requestMatchers(
                                 HttpMethod.POST,
@@ -125,13 +137,12 @@ public class SecurityConfiguration {
                                 "/api/checks",
                                 "/api/triggers",
                                 "/api/topology/links",
+                                "/api/topology/maps",
                                 "/api/topology/discovery/lldp",
                                 "/api/devices/*/metrics/collect",
                                 "/api/devices/*/interfaces/discover",
                                 "/api/devices/*/system-metrics/collect"
                         ).hasAnyRole(WRITE_ROLES)
-
-                        // Update operations
 
                         .requestMatchers(
                                 HttpMethod.PUT,
@@ -140,7 +151,8 @@ public class SecurityConfiguration {
                                 "/api/checks/*/severity",
                                 "/api/triggers/*",
                                 "/api/triggers/*/enabled",
-                                "/api/topology/links/*"
+                                "/api/topology/links/*",
+                                "/api/topology/maps/*"
                         ).hasAnyRole(WRITE_ROLES)
 
                         .anyRequest().denyAll()
@@ -156,8 +168,16 @@ public class SecurityConfiguration {
     @Bean
     @Order(2)
     public SecurityFilterChain webSecurity(
-            HttpSecurity http) throws Exception {
+            HttpSecurity http, JdbcTemplate jdbcTemplate) throws Exception {        
 
+        http.addFilterBefore(new AuditFilter(jdbcTemplate), CsrfFilter.class);
+        http.addFilterAfter(
+                new SessionVersionFilter(jdbcTemplate),
+                SecurityContextHolderFilter.class
+        );
+
+        org.apache.commons.logging.LogFactory.getLog(SecurityConfiguration.class)
+                .info("NetWatch logout 21.0.2 enabled");
         http
                 .authorizeHttpRequests(auth -> auth
 
@@ -174,6 +194,25 @@ public class SecurityConfiguration {
                         ).permitAll()
 
                         .requestMatchers(
+                                HttpMethod.GET,
+                                "/",
+                                "/account",
+                                "/dashboard",
+                                "/devices",
+                                "/checks",
+                                "/incidents",
+                                "/triggers",
+                                "/metrics",
+                                "/sla",
+                                "/reports",
+                                "/topology"
+                        )
+                        .hasAnyRole("ADMIN", "OPERATOR", "VIEWER")
+
+                        .requestMatchers(HttpMethod.GET, "/notifications").hasAnyRole(WRITE_ROLES)
+                        .requestMatchers(HttpMethod.GET, "/users", "/audit").hasRole("ADMIN")
+
+                        .requestMatchers(
                                 "/swagger-ui.html",
                                 "/swagger-ui/**",
                                 "/v3/api-docs",
@@ -185,10 +224,10 @@ public class SecurityConfiguration {
                 )
 
                 .formLogin(form -> form
-                        .defaultSuccessUrl(
-                                "/api/auth/me",
-                                true
-                        )
+                        .loginPage("/login")
+                        .loginProcessingUrl("/login")
+                        .defaultSuccessUrl("/dashboard", true)
+                        .failureUrl("/login?error")
                         .permitAll()
                 )
 
@@ -197,6 +236,35 @@ public class SecurityConfiguration {
                         .permitAll()
                 )
 
+                .exceptionHandling(errors -> errors.accessDeniedHandler((req, res, error) -> {
+                    if (!(error instanceof CsrfException) || !"POST".equals(req.getMethod())
+                            || !req.getRequestURI().equals(req.getContextPath() + "/logout")) {
+                        new AccessDeniedHandlerImpl().handle(req, res, error);
+                        return;
+                    }
+                    res.setHeader("X-NetWatch-Logout", "csrf");
+                    var actor = SecurityContextHolder.getContext().getAuthentication();
+                    if (actor == null || !actor.isAuthenticated() || actor instanceof AnonymousAuthenticationToken) {
+                        // The old form belongs to a session that has already ended.
+                        res.sendRedirect(req.getContextPath() + "/login?expired");
+                        return;
+                    }
+                    // Never terminate a live session with a missing or stale token.
+                    res.setStatus(403);
+                    res.setContentType("text/html;charset=UTF-8");
+                    res.setHeader("Cache-Control", "no-store");
+                    res.getWriter().write("""
+                        <!doctype html><html lang="ru"><meta charset="utf-8">
+                        <meta name="viewport" content="width=device-width, initial-scale=1">
+                        <title>NetWatch — Выход не выполнен</title>
+                        <body style="background:#0b1422;color:#eaf2ff;font:16px/1.6 system-ui;margin:12vh auto;max-width:32em;padding:20px">
+                        <strong style="color:#53c9ff">NetWatch</strong>
+                        <h1>Выход не выполнен</h1>
+                        <p>Форма устарела. Сеанс ещё активен. Откройте главную страницу и снова нажмите «Выйти».</p>
+                        <a style="color:#53c9ff" href="./dashboard">Открыть главную страницу</a>
+                        </body></html>
+                        """);
+                }))
                 .csrf(Customizer.withDefaults());
 
         return http.build();

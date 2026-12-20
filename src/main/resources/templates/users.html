@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>NetWatch — Пользователи</title>
+    <link rel="stylesheet" th:href="@{/css/dashboard.css}">
+    <link rel="stylesheet" th:href="@{/css/users.css}">
+    <script defer th:src="@{/js/users.js}"></script>
+</head>
+<body>
+<div class="app-shell">
+    <aside th:replace="~{fragments/shell :: sidebar}"></aside>
+    <div class="workspace">
+        <header th:replace="~{fragments/shell :: header}"></header>
+        <main class="content" id="accounts" th:attr="data-api=@{/api/users},data-self=${username},data-login=@{/login},data-password=@{/api/auth/password},data-token=${_csrf.token},data-header=${_csrf.headerName}">
+            <div class="page-heading">
+                <div><p class="eyebrow">АДМИНИСТРИРОВАНИЕ</p><h1>Пользователи</h1></div>
+                <button class="refresh primary" id="create">Добавить пользователя</button>
+            </div>
+            <section class="panel">
+                <div class="panel-heading tools">
+                    <input type="search" id="search" placeholder="Логин, имя или почта" aria-label="Поиск">
+                    <select id="state" aria-label="Состояние">
+                        <option value="">Все пользователи</option><option value="true">Активные</option><option value="false">Заблокированные</option>
+                    </select>
+                    <button class="refresh" id="reload">Обновить</button>
+                    <span id="count"></span>
+                </div>
+                <div class="table-wrap">
+                    <table><thead><tr><th>Логин и имя</th><th>Электронная почта</th><th>Роль</th><th>Статус</th><th>Действия</th></tr></thead>
+                    <tbody id="list"></tbody></table>
+                </div>
+            </section>
+            <p class="muted">Для смены своего пароля откройте <a th:href="@{/account}">мой профиль</a>.</p>
+            <p id="notice" role="status"></p>
+            <dialog id="editor" aria-labelledby="title">
+                <form id="form" method="post" autocomplete="off">
+                    <h2 id="title"></h2>
+                    <p id="hint" class="muted"></p>
+                    <label>Логин<input name="username" required pattern="[A-Za-z0-9_.&#92;-]{3,100}" maxlength="100" title="От 3 до 100 символов — латиница, цифры, точка, дефис или подчёркивание"></label>
+                    <label>Имя и фамилия<input name="fullName" required maxlength="150"></label>
+                    <label>Электронная почта<input type="email" name="email" required maxlength="255"></label>
+                    <label>Роль<select name="role" required>
+                        <option value="ROLE_VIEWER">Наблюдатель</option>
+                        <option value="ROLE_OPERATOR">Оператор</option>
+                        <option value="ROLE_ADMIN">Администратор</option>
+                    </select></label>
+                    <label>Новый пароль<input type="password" name="password" required minlength="12" autocomplete="new-password">
+                        <small>От 12 символов, максимум 72 байта в UTF-8.</small></label>
+                    <label>Повторите пароль<input type="password" name="repeat" required autocomplete="new-password"></label>
+                    <p role="alert" id="error"></p>
+                    <div class="tools"><button class="refresh primary" id="save">Сохранить</button>
+                    <button class="refresh" id="cancel" type="button">Отмена</button></div>
+                </form>
+            </dialog>
+        </main>
+    </div>
+</div>
+</body>
+</html>

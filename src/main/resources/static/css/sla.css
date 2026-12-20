@@ -1,0 +1,23 @@
+#sla-page [hidden] {display:none}
+.sla-box {margin:18px 0;padding:20px;overflow-wrap:anywhere}
+#sla-page h2 {font-size:17px;margin:0 0 6px}
+#sla-page p:not(.eyebrow) {font-size:13px;line-height:1.6;color:var(--muted);margin:8px 0 0}
+#sla-form {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr));gap:14px;align-items:end}
+#sla-form label {display:grid;gap:6px;color:var(--muted);font-size:13px;min-width:0}
+#sla-form :is(select,input) {width:100%;min-width:0;background:var(--bg);border:1px solid #475970;color:var(--text);font:inherit;padding:9px;border-radius:7px;height:40px}
+#sla-form button {height:40px}
+#sla-page .BREACHED,#sla-page p.error {color:var(--red)}
+#sla-page .MET {color:var(--green)}
+#sla-page .INSUFFICIENT_DATA {color:var(--amber)}
+#summary {margin-top:16px}
+.sla-row {display:grid;grid-template-columns:2fr 1fr 1fr 1.6fr;gap:12px;align-items:center;width:100%;border:0;border-top:1px solid var(--border);padding:13px 10px;text-align:left;font-size:14px;color:var(--text);background:transparent;font-variant-numeric:tabular-nums}
+button.sla-row {cursor:pointer}
+button.sla-row:hover,button.sla-row[aria-pressed=true] {background:#1e3350;box-shadow:inset 3px 0 var(--accent)}
+.sla-row small {display:block;color:var(--muted);margin-bottom:3px}
+.sla-row strong {color:var(--accent)}
+#details dl {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:16px;margin:14px 0 0}
+#details dt {font-size:12px;color:var(--muted)}
+#details dd {margin:4px 0;font-weight:600;font-size:16px;font-variant-numeric:tabular-nums}
+#details h3 {margin:20px 0 0;border-top:1px solid var(--border);padding-top:14px;font-size:14px}
+.sla-bar {display:flex;height:10px;overflow:hidden;border-radius:4px;margin:16px 0;background:#53647d}
+@media(max-width:1100px){.sla-row {grid-template-columns:1fr 1fr}.sla-box {padding:14px}}

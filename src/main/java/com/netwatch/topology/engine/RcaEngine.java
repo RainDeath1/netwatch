@@ -1,4 +1,3 @@
-
 package com.netwatch.topology.engine;
 
 import org.springframework.stereotype.Component;
@@ -9,163 +8,108 @@ import java.util.*;
 
 @Component
 public class RcaEngine {
+    private static final Comparator<Failure> ORDER = Comparator
+            .comparing(Failure::openedAt).thenComparing(Failure::incidentId);
 
-    public List<CorrelationGroup> analyze(
-            List<Failure> failures,
-            List<Connection> connections,
-            Duration correlationWindow) {
-
-        Objects.requireNonNull(failures);
-        Objects.requireNonNull(connections);
-        Objects.requireNonNull(correlationWindow);
-
-        if (correlationWindow.isNegative()
-                || correlationWindow.isZero()) {
-
-            throw new IllegalArgumentException(
-                    "Correlation window must be positive"
-            );
+    public List<CorrelationGroup> analyze(List<Failure> failures, List<Connection> connections,
+                                          Duration correlationWindow) {
+        if (correlationWindow.isNegative() || correlationWindow.isZero()) {
+            throw new IllegalArgumentException("Correlation window must be positive");
         }
-
-        Map<Long, Set<Long>> graph = new HashMap<>();
-
-        for (Connection connection : connections) {
-
-            graph.computeIfAbsent(
-                    connection.sourceDeviceId(),
-                    ignored -> new HashSet<>()
-            ).add(connection.targetDeviceId());
-
-            graph.computeIfAbsent(
-                    connection.targetDeviceId(),
-                    ignored -> new HashSet<>()
-            ).add(connection.sourceDeviceId());
+        Map<Long, List<Hop>> graph = new HashMap<>();
+        for (Connection link : connections) {
+            graph.computeIfAbsent(link.sourceDeviceId(), k -> new ArrayList<>())
+                    .add(new Hop(link.sourceInterfaceId(), link.targetDeviceId(), link.targetInterfaceId()));
+            graph.computeIfAbsent(link.targetDeviceId(), k -> new ArrayList<>())
+                    .add(new Hop(link.targetInterfaceId(), link.sourceDeviceId(), link.sourceInterfaceId()));
         }
-
-        List<Failure> remaining = new ArrayList<>(
-                failures.stream()
-                        .distinct()
-                        .sorted(
-                                Comparator
-                                        .comparing(Failure::openedAt)
-                                        .thenComparing(Failure::incidentId)
-                        )
-                        .toList()
-        );
-
-        List<CorrelationGroup> groups =
-                new ArrayList<>();
-
-        while (!remaining.isEmpty()) {
-
-            Failure seed = remaining.getFirst();
-
-            List<Failure> eligible = remaining.stream()
-                    .filter(failure ->
-                            Duration.between(
-                                    seed.openedAt(),
-                                    failure.openedAt()
-                            ).compareTo(correlationWindow) <= 0
-                    )
-                    .toList();
-
-            Set<Long> affectedDevices = new HashSet<>();
-
-            for (Failure failure : eligible) {
-                affectedDevices.add(failure.deviceId());
-            }
-
-            Set<Long> connectedDevices = new HashSet<>();
-
-            Deque<Long> queue = new ArrayDeque<>();
-
-            queue.add(seed.deviceId());
-
-            connectedDevices.add(seed.deviceId());
-
+        // Traverse incidents, not just devices. Two unrelated ports cannot bridge two faults.
+        Map<Long, Set<Failure>> pending = new HashMap<>();
+        List<Failure> ordered = failures.stream().distinct().sorted(ORDER).toList();
+        for (Failure f : ordered) {
+            pending.computeIfAbsent(f.deviceId(), k -> new LinkedHashSet<>()).add(f);
+        }
+        List<CorrelationGroup> groups = new ArrayList<>();
+        for (Failure seed : ordered) {
+            if (!pending.get(seed.deviceId()).remove(seed)) continue;
+            var queue = new ArrayDeque<Failure>();
+            queue.add(seed);
+            List<Failure> members = new ArrayList<>();
             while (!queue.isEmpty()) {
-
-                Long current = queue.removeFirst();
-
-                for (Long neighbor : graph.getOrDefault(
-                        current,
-                        Set.of())) {
-
-                    if (affectedDevices.contains(neighbor)
-                            && connectedDevices.add(neighbor)) {
-
-                        queue.addLast(neighbor);
-                    }
+                Failure f = queue.removeFirst();
+                members.add(f);
+                // Service symptoms may join local checks, but never connect two devices.
+                if (!f.port()) {
+                    enqueue(pending.get(f.deviceId()), queue, seed, correlationWindow,
+                            next -> !next.port());
+                }
+                if (!f.network()) continue;
+                for (Hop hop : graph.getOrDefault(f.deviceId(), List.of())) {
+                    if (!f.matches(hop.localPort())) continue;
+                    enqueue(pending.get(hop.peer()), queue, seed, correlationWindow,
+                            next -> next.network() && next.matches(hop.peerPort()));
                 }
             }
-
-            List<Failure> members = eligible.stream()
-                    .filter(failure ->
-                            connectedDevices.contains(
-                                    failure.deviceId()
-                            ))
-                    .toList();
-
-            boolean correlated =
-                    connectedDevices.size() > 1;
-
-            long earliestDeviceCount = members.stream()
-                    .filter(failure ->
-                            failure.openedAt().equals(
-                                    seed.openedAt()
-                            ))
-                    .map(Failure::deviceId)
-                    .distinct()
-                    .count();
-
-            Failure candidate =
-                    correlated && earliestDeviceCount == 1
-                            ? seed
-                            : null;
-
-            groups.add(
-                    new CorrelationGroup(
-                            candidate,
-                            members,
-                            correlated
-                    )
-            );
-
-            remaining.removeAll(members);
+            members.sort(ORDER);
+            boolean correlated = members.stream().anyMatch(f -> !f.deviceId().equals(seed.deviceId()));
+            boolean uniqueFirst = members.stream().noneMatch(f -> f.openedAt().equals(seed.openedAt())
+                    && !f.deviceId().equals(seed.deviceId()));
+            Failure candidate = correlated && uniqueFirst ? members.stream()
+                    .filter(f -> f.openedAt().equals(seed.openedAt()) && f.network())
+                    .findFirst().orElse(null) : null;
+            groups.add(new CorrelationGroup(candidate, members, correlated));
         }
-
         return List.copyOf(groups);
     }
 
-    public record Failure(
-            Long incidentId,
-            Long deviceId,
-            Instant openedAt
-    ) {
+    private static void enqueue(Set<Failure> pending, Queue<Failure> queue, Failure seed,
+                                Duration window, java.util.function.Predicate<Failure> accepts) {
+        if (pending == null) return;
+        var it = pending.iterator();
+        while (it.hasNext()) {
+            Failure next = it.next();
+            if (Duration.between(seed.openedAt(), next.openedAt()).compareTo(window) > 0) break;
+            if (accepts.test(next)) {
+                it.remove();
+                queue.add(next);
+            }
+        }
+    }
+
+    private record Hop(Long localPort, Long peer, Long peerPort) {}
+
+    public record Failure(Long incidentId, Long deviceId, Instant openedAt,
+                          String kind, Long interfaceId, String interfaceName, String name) {
+        public Failure(Long incidentId, Long deviceId, Instant openedAt) {
+            this(incidentId, deviceId, openedAt, "ICMP", null, null, null);
+        }
+
         public Failure {
             Objects.requireNonNull(incidentId);
             Objects.requireNonNull(deviceId);
             Objects.requireNonNull(openedAt);
+            Objects.requireNonNull(kind);
+        }
+
+        private boolean port() { return "LINK_DOWN".equals(kind); }
+        private boolean network() { return port() || "ICMP".equals(kind); }
+        private boolean matches(Long endpoint) {
+            return !port() || (interfaceId != null && interfaceId.equals(endpoint));
         }
     }
 
-    public record Connection(
-            Long sourceDeviceId,
-            Long targetDeviceId
-    ) {
+    public record Connection(Long sourceDeviceId, Long targetDeviceId,
+                             Long sourceInterfaceId, Long targetInterfaceId) {
+        public Connection(Long sourceDeviceId, Long targetDeviceId) {
+            this(sourceDeviceId, targetDeviceId, null, null);
+        }
         public Connection {
             Objects.requireNonNull(sourceDeviceId);
             Objects.requireNonNull(targetDeviceId);
         }
     }
 
-    public record CorrelationGroup(
-            Failure rootCandidate,
-            List<Failure> incidents,
-            boolean correlated
-    ) {
-        public CorrelationGroup {
-            incidents = List.copyOf(incidents);
-        }
+    public record CorrelationGroup(Failure rootCandidate, List<Failure> incidents, boolean correlated) {
+        public CorrelationGroup { incidents = List.copyOf(incidents); }
     }
 }

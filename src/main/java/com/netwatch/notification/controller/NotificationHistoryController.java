@@ -10,6 +10,7 @@ import com.netwatch.notification.service.NotificationHistoryService;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.time.Instant;
 
 @RestController
 @RequestMapping("/api/notifications/history")
@@ -66,8 +67,13 @@ public class NotificationHistoryController {
                     name = "offset",
                     defaultValue = "0"
             )
-            int offset) {
+            int offset,
+            @RequestParam(name = "from", required = false) Instant from,
+            @RequestParam(name = "to", required = false) Instant to) {
 
+        if (from == null && to == null) {
+            return findAll(incidentId, settingId, channel, status, eventType, limit, offset);
+        }
         return service.findAll(
                 incidentId,
                 settingId,
@@ -75,8 +81,14 @@ public class NotificationHistoryController {
                 status,
                 eventType,
                 limit,
-                offset
+                offset, from, to
         );
+    }
+
+    public List<NotificationHistoryResponse> findAll(
+            Long incidentId, Long settingId, NotificationChannel channel,
+            NotificationStatus status, NotificationEventType eventType, int limit, int offset) {
+        return service.findAll(incidentId, settingId, channel, status, eventType, limit, offset);
     }
 
     @GetMapping("/{id}")

@@ -781,7 +781,7 @@ class TopologyRepositoryIntegrationTest {
     }
 
     @Test
-    void shouldExcludeTcpIncidentsFromRca() {
+    void shouldIncludeTcpIncidentsInRca() {
 
         Long incidentId = createRcaIncident(
                 routerId,
@@ -789,10 +789,11 @@ class TopologyRepositoryIntegrationTest {
                 Instant.now().minusSeconds(10)
         );
 
-        assertFalse(
+        assertTrue(
                 repository.findRcaFailures().stream()
                         .anyMatch(failure ->
-                                incidentId.equals(failure.incidentId()))
+                                incidentId.equals(failure.incidentId())
+                                        && "TCP".equals(failure.kind()))
         );
     }
 

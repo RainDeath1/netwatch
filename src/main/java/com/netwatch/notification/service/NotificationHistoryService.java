@@ -13,6 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
+import java.time.Instant;
 
 @Service
 @Transactional(readOnly = true)
@@ -49,12 +50,24 @@ public class NotificationHistoryService {
             NotificationEventType eventType,
             int limit,
             int offset) {
+        return findAll(incidentId, settingId, channel, status, eventType, limit, offset, null, null);
+    }
 
-        if (limit < 1 || limit > 500 || offset < 0) {
+    public List<NotificationHistoryResponse> findAll(
+            Long incidentId,
+            Long settingId,
+            NotificationChannel channel,
+            NotificationStatus status,
+            NotificationEventType eventType,
+            int limit,
+            int offset, Instant from, Instant to) {
+
+        if (limit < 1 || limit > 500 || offset < 0
+                || (from != null && to != null && !from.isBefore(to))) {
 
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
-                    "Invalid pagination parameters"
+                    "Invalid period or pagination"
             );
         }
 
@@ -65,7 +78,7 @@ public class NotificationHistoryService {
                         status,
                         eventType,
                         limit,
-                        offset
+                        offset, from, to
                 )
 
                 .stream()

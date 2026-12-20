@@ -1,13 +1,15 @@
-
 package com.netwatch.topology.service;
 
 import com.netwatch.probe.model.ProbeTarget;
+import com.netwatch.snmp.client.SnmpQueryClient.ConfigurationException;
+import com.netwatch.snmp.client.SnmpQueryClient.OidUnavailableException;
+import com.netwatch.snmp.client.SnmpQueryClient.TargetNotAllowedException;
 import com.netwatch.topology.discovery.LldpTopologyDiscoveryService;
-import com.netwatch.topology.discovery
-        .LldpTopologyDiscoveryService.ConfirmedLink;
+import com.netwatch.topology.discovery.LldpTopologyDiscoveryService.ConfirmedLink;
 import com.netwatch.topology.repository.TopologyRepository;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -71,25 +73,42 @@ public class LldpDiscoveryService {
         List<ConfirmedLink> confirmed;
 
         try {
+            confirmed = discovery.discover(source, target);
 
-            confirmed = discovery.discover(
-                    source,
-                    target
+        } catch (TargetNotAllowedException exception) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "SNMP target is not allowed by the configured target policy",
+                    exception
             );
-
+        } catch (ConfigurationException exception) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "SNMP profile or credentials are missing, disabled or invalid",
+                    exception
+            );
+        } catch (OidUnavailableException exception) {
+            throw new ResponseStatusException(
+                    HttpStatusCode.valueOf(422),
+                    "Required LLDP data is unavailable: check LLDP-MIB support and SNMP access rights",
+                    exception
+            );
+        } catch (IllegalArgumentException exception) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Invalid SNMP target or LLDP discovery parameters",
+                    exception
+            );
         } catch (IOException exception) {
-
             throw new ResponseStatusException(
                     HttpStatus.BAD_GATEWAY,
-                    "LLDP discovery failed"
+                    "LLDP discovery failed",
+                    exception
             );
         }
 
         List<Long> createdIds = persist
-                ? persistence.persistAll(
-                confirmed,
-                linkType
-        )
+                ? persistence.persistAll(confirmed, linkType)
                 : List.of();
 
         return new DiscoveryResponse(
@@ -108,13 +127,11 @@ public class LldpDiscoveryService {
     }
 
     private ProbeTarget findTarget(Long checkId) {
-
         return repository.findLldpTarget(checkId)
                 .orElseThrow(
                         () -> new ResponseStatusException(
                                 HttpStatus.NOT_FOUND,
-                                "Enabled SNMP check not found: "
-                                        + checkId
+                                "Enabled SNMP check not found: " + checkId
                         )
                 );
     }
