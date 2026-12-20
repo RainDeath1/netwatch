@@ -40,3 +40,12 @@ out/
 .env
 .env.*
 !.env.example
+
+
+# Logs and backups
+*.log
+*.bak
+*.zip
+
+# Environment variables
+.env.local
