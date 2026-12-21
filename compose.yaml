@@ -15,11 +15,24 @@ services:
     volumes:
       - netwatch_pgdata:/var/lib/postgresql/data
 
+    networks:
+      default:
+        ipv4_address: 172.21.0.2
+
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U netwatch -d netwatch_db"]
       interval: 10s
       timeout: 5s
       retries: 5
+
+networks:
+  default:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.21.0.0/16
+          gateway: 172.21.0.1
+          ip_range: 172.21.128.0/17
 
 volumes:
   netwatch_pgdata:

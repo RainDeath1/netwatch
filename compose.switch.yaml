@@ -1,0 +1,47 @@
+services:
+  app:
+    environment:
+      NETWATCH_PROBE_ALLOWED_HOSTS: "127.0.0.1/32,${NW_LAB_PREFIX:-172.30.242}.3/32,${NW_LAB_PREFIX:-172.30.242}.4/32,${NW_LAB_PREFIX:-172.30.242}.10/32,${NW_LAB_PREFIX:-172.30.242}.20/32,172.21.0.2/32"
+
+  core-switch-01:
+    build: ./deployment/snmp
+    hostname: core-switch-01
+    restart: unless-stopped
+
+    environment:
+      SNMP_COMMUNITY: "${NETWATCH_SNMP_PROFILE_CISCO_COMMUNITY:?Set SNMP community}"
+      APP_IP: "${NW_LAB_PREFIX:-172.30.242}.2"
+
+    entrypoint:
+      - /bin/sh
+      - -ec
+      - |
+        umask 077
+
+        printf '%s\n' \
+          'agentAddress udp:161' \
+          "rocommunity $${SNMP_COMMUNITY} $${APP_IP}" \
+          'sysLocation NetWatch Laboratory' \
+          'sysContact NetWatch Admin' \
+          'sysName Core-Switch-01' \
+          > /etc/snmp/snmpd.conf
+
+        chown root:Debian-snmp /etc/snmp/snmpd.conf
+        chmod 640 /etc/snmp/snmpd.conf
+
+        unset SNMP_COMMUNITY
+
+        exec /usr/sbin/snmpd -f -Lo \
+          -u Debian-snmp -g Debian-snmp \
+          -p /run/snmpd.pid
+
+    networks:
+      agent_net:
+        ipv4_address: ${NW_LAB_PREFIX:-172.30.242}.20
+
+    healthcheck:
+      test: ["CMD-SHELL", "grep -Eq '^[[:space:]]*[0-9]+: 00000000:00A1 ' /proc/net/udp"]
+      interval: 10s
+      timeout: 3s
+      retries: 4
+      start_period: 15s

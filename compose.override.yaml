@@ -1,0 +1,50 @@
+# Automatically merged with the existing compose.yaml.
+services:
+  mailpit:
+    image: axllent/mailpit:v1.27.8
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8026:8025"
+    volumes:
+      - netwatch_mail:/data
+    environment:
+      MP_DATABASE: /data/mailpit.db
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: netwatch-local:24.0
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      TZ: Asia/Almaty
+      DB_URL: jdbc:postgresql://postgres:5432/netwatch_db
+      DB_USER: netwatch
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}
+      SPRING_MAIL_HOST: mailpit
+      SPRING_MAIL_PORT: "1025"
+      NETWATCH_NOTIFICATION_EMAIL_FROM: netwatch@example.test
+      NETWATCH_NOTIFICATION_TELEGRAM_BOT_TOKEN: "${NETWATCH_NOTIFICATION_TELEGRAM_BOT_TOKEN:-}"
+      NETWATCH_SECURITY_BOOTSTRAP_ENABLED: "${NW_CREATE_ADMIN:-false}"
+      NETWATCH_SECURITY_BOOTSTRAP_USERNAME: admin
+      NETWATCH_SECURITY_BOOTSTRAP_EMAIL: admin@example.test
+      NETWATCH_SECURITY_BOOTSTRAP_PASSWORD: "${NW_ADMIN_PASSWORD:-}"
+      NETWATCH_SCHEDULER_ENABLED: "${NW_MONITORING:-false}"
+      NETWATCH_TRIGGER_SCHEDULER_ENABLED: "${NW_MONITORING:-false}"
+      NETWATCH_NOTIFICATION_SCHEDULER_ENABLED: "${NW_DELIVERY:-false}"
+      NETWATCH_DISCOVERY_SCHEDULER_ENABLED: "${NW_SNMP:-false}"
+      NETWATCH_METRICS_SCHEDULER_ENABLED: "${NW_SNMP:-false}"
+      NETWATCH_SYSTEM_METRICS_SCHEDULER_ENABLED: "${NW_SNMP:-false}"
+      NETWATCH_SNMP_PROFILE_LINUX_USERNAME: "${NETWATCH_SNMP_PROFILE_LINUX_USERNAME:-}"
+      NETWATCH_SNMP_PROFILE_LINUX_AUTH_PASSWORD: "${NETWATCH_SNMP_PROFILE_LINUX_AUTH_PASSWORD:-}"
+      NETWATCH_SNMP_PROFILE_LINUX_PRIV_PASSWORD: "${NETWATCH_SNMP_PROFILE_LINUX_PRIV_PASSWORD:-}"
+      NETWATCH_SNMP_PROFILE_CISCO_COMMUNITY: "${NETWATCH_SNMP_PROFILE_CISCO_COMMUNITY:-}"
+volumes:
+  netwatch_mail:

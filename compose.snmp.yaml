@@ -1,0 +1,45 @@
+# Overlay for NetWatch 24.0. Only activate after importing existing lab state.
+x-agent: &agent
+  build: ./deployment/snmp
+  restart: unless-stopped
+  healthcheck:
+    test: ["CMD-SHELL", "grep -Eq '^[[:space:]]*[0-9]+: 00000000:00A1 ' /proc/net/udp"]
+    interval: 10s
+    start_period: 15s
+    timeout: 3s
+    retries: 4
+services:
+  app:
+    networks:
+      default: {}
+      agent_net:
+        ipv4_address: ${NW_LAB_PREFIX:-172.30.242}.2
+    environment:
+      NETWATCH_PROBE_ALLOWED_HOSTS: "127.0.0.1/32,${NW_LAB_PREFIX:-172.30.242}.3/32,${NW_LAB_PREFIX:-172.30.242}.4/32"
+  snmp-v3:
+    <<: *agent
+    networks:
+      agent_net:
+        ipv4_address: ${NW_LAB_PREFIX:-172.30.242}.3
+    volumes:
+      - nw3_config:/etc/snmp
+      - nw3_state:/var/lib/snmp
+  snmp-v2c:
+    <<: *agent
+    networks:
+      agent_net:
+        ipv4_address: ${NW_LAB_PREFIX:-172.30.242}.4
+    volumes:
+      - nw2_config:/etc/snmp
+      - nw2_state:/var/lib/snmp
+networks:
+  agent_net:
+    internal: true
+    ipam:
+      config:
+        - subnet: ${NW_LAB_PREFIX:-172.30.242}.0/24
+volumes:
+  nw3_config: {external: true, name: nw242_v3_config}
+  nw3_state: {external: true, name: nw242_v3_state}
+  nw2_config: {external: true, name: nw242_v2c_config}
+  nw2_state: {external: true, name: nw242_v2c_state}
