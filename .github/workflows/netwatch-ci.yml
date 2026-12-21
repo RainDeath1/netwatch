@@ -19,6 +19,21 @@ jobs:
     name: Java 21, tests and Docker
     runs-on: ubuntu-24.04
     timeout-minutes: 60
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: netwatch_db
+          POSTGRES_USER: netwatch
+          POSTGRES_PASSWORD: ci-only-local
+        ports:
+          - '5434:5432'
+        options: >-
+          --health-cmd "pg_isready -U netwatch -d netwatch_db"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+
     steps:
       - uses: actions/checkout@v6
         with:
@@ -38,6 +53,8 @@ jobs:
 
       - name: Build and run tests
         env:
+          DB_URL: jdbc:postgresql://localhost:5434/netwatch_db
+          DB_USER: netwatch
           DB_PASSWORD: ci-only-local
         run: ./gradlew --no-daemon --stacktrace build jacocoTestReport
 
