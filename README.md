@@ -1,372 +1,57 @@
-
 # NetWatch
 
-Network Infrastructure Monitoring System
+[![NetWatch CI](https://github.com/RainDeath1/netwatch/actions/workflows/netwatch-ci.yml/badge.svg?branch=master)](https://github.com/RainDeath1/netwatch/actions/workflows/netwatch-ci.yml)
 
-## О проекте
+NetWatch следит за доступностью серверов, сетевого оборудования и приложений. Оператор задаёт адрес, протокол и порог ошибок. Система опрашивает устройство по расписанию, регистрирует аварию и сообщает о восстановлении через Telegram и электронную почту.
 
-NetWatch — система автоматизированного мониторинга
-сетевой инфраструктуры, серверов и приложений.
+**[Первый запуск в Docker](docs/deployment.md) · [Архитектура](docs/architecture.md) · [Проверки и CI](docs/testing.md)**
 
-Проект разработан для решения задач обнаружения
-сетевых неисправностей, контроля доступности сервисов,
-регистрации аварий и анализа состояния оборудования.
+## Как выглядит сбой
 
-## Функциональность
+На лабораторном сервере Debian-01 работают SSH и nginx. Если SSH перестаёт принимать подключения, TCP-проверка порта 22 фиксирует ошибку. ICMP и HTTP могут оставаться в состоянии `UP`. По этим трём результатам оператор отличает отказ отдельной службы от потери связи с сервером.
 
-- [x] Управление оборудованием.
-- [x] CRUD-операции.
-- [x] Поиск и динамическая фильтрация оборудования.
-- [x] Валидация входящих данных.
-- [x] Централизованная обработка исключений.
-- [x] REST API и Swagger (модуль Device).
-- [ ] Управление настройками мониторинга.
-- [ ] ICMP-мониторинг.
-- [ ] TCP-мониторинг.
-- [ ] HTTP/HTTPS-мониторинг.
-- [ ] SNMP-мониторинг.
-- [ ] Многопоточный автоматический опрос.
-- [ ] Автоматическая регистрация аварий.
-- [ ] Автоматическое закрытие аварий.
-- [ ] Сбор метрик и статистики.
-- [ ] Визуализация сетевой топологии.
-- [ ] Расчёт доступности и SLA.
-- [ ] Веб-интерфейс.
-- [ ] Авторизация и разграничение прав.
-- [ ] Telegram и Email-уведомления.
-- [ ] Экспорт отчётов PDF и Excel.
-- [ ] Аудит действий пользователей.
-- [x] Автоматизированное тестирование модуля Device.
-- [ ] Автоматизированное тестирование всей системы.
-- [ ] CI/CD.
-- [ ] Развёртывание через Ansible.
--
-- [ ] TimescaleDB и оптимизация хранения метрик.
-- [ ] Batch Insert и Retention Policy.
-- [ ] Virtual Threads.
-- [ ] Apache Kafka.
-- [ ] RabbitMQ.
-- [ ] Redis.
-- [ ] Active–Active.
-- [ ] Собственный NetWatch Agent.
-- [ ] OSHI и GraalVM.
-- [ ] Heartbeat.
-- [ ] Мониторинг Docker.
-- [ ] Мониторинг Kubernetes.
-- [ ] Автоматическое обнаружение объектов.
-- [ ] Корреляция аварий и RCA.
-- [ ] Автоматическое восстановление через Ansible.
-- [ ] Monitoring as Code.
-- [ ] Шаблоны и теги оборудования.
-- [ ] Резервное копирование и восстановление.
-- [ ] Нагрузочное тестирование JMeter.
+После достижения порога ошибок NetWatch открывает аварию. Когда порт снова доступен, система закрывает её. В истории уведомлений можно сопоставить события `PROBLEM` и `RECOVERY` по номеру аварии и увидеть число попыток доставки по каждому каналу.
 
+## Возможности
 
-## Технологический стек
+| Раздел | Что можно сделать |
+| --- | --- |
+| Оборудование и проверки | Добавить устройство, настроить ICMP, TCP, HTTP или SNMP, выбрать интервал, тайм-аут, порог и важность |
+| Метрики и триггеры | Обнаружить интерфейсы через SNMPv2c или SNMPv3, просмотреть их состояние и настроить пороговые правила |
+| Аварии и уведомления | Найти инцидент, проверить восстановление и историю отправок по каналам |
+| Топология и аналитика | Посмотреть связи между устройствами, доступность за период и отчёты |
+| Администрирование | Управлять пользователями, разграничивать доступ по ролям и просматривать журнал аудита |
 
-### Backend
+## Запуск
 
-- Java 21.
-- Spring Boot 4.2.0.
-- Spring Data JPA.
-- Spring MVC.
-- Hibernate.
-- Spring Boot Actuator.
-- OpenAPI / Swagger.
-- Thymeleaf.
+Для первого знакомства достаточно Git, Docker с поддержкой Linux-контейнеров и Docker Compose. Приложение собирается внутри Docker. Локальная установка Java нужна для работы с Gradle вне контейнера.
 
-### База данных
+| Сценарий | Что потребуется |
+| --- | --- |
+| [Новая установка](docs/deployment.md#первый-запуск) | Три сервиса — приложение, PostgreSQL и Mailpit. Начните с этого варианта на чистой машине |
+| [Полная лаборатория](docs/deployment.md#лаборатория) | Ещё четыре контейнера, подготовленные тома SNMP и локальные параметры доступа |
+| [Запуск через Ansible](docs/deployment.md#ansible) | Подготовленная лаборатория, локальные образы и доступ из Ubuntu к Docker Desktop |
 
-- PostgreSQL 17.
-- Flyway.
-- JDBC.
+После запуска откройте [NetWatch](http://localhost:8080/login). Для проверки без входа используйте [Actuator Health](http://localhost:8080/actuator/health). Тестовые письма поступают в [Mailpit](http://localhost:8026).
 
-### Тестирование
+## Архитектура и API
 
-- JUnit.
-- Mockito.
-- Testcontainers.
-- RestAssured.
+NetWatch — модульный монолит на Java 21 и Spring Boot. Веб-интерфейс на Thymeleaf и REST API используют общие сервисы. PostgreSQL 17 хранит результаты опроса, аварии и очередь уведомлений. Flyway применяет миграции при старте.
 
-### Сборка и инфраструктура
+После входа откройте [Swagger UI](http://localhost:8080/swagger-ui/index.html) или [OpenAPI JSON](http://localhost:8080/v3/api-docs). Например, запрос ниже выбирает серверы с включённым мониторингом. Текущий статус их проверок смотрите отдельно.
 
-- Gradle.
-- Docker.
-- Docker Compose.
-- Git.
-- GitHub.
-
-### Планируется подключить
-
-- Spring Security.
-- SNMP4J.
-- Bootstrap.
-- Chart.js.
-- Cucumber.
-- Selenide.
-- GitHub Actions.
-- Vagrant.
-- VirtualBox.
-- Ansible.
-- NGINX.
-
-## Архитектура
-
-Проект использует архитектуру модульного монолита.
-
-Компоненты группируются по функциональным модулям
-с применением подхода Package by Feature.
-
-Основные архитектурные принципы:
-
-- Layered Architecture.
-- Dependency Injection.
-- Repository Pattern.
-- DTO Pattern.
-- Separation of Concerns.
-- SOLID.
-
-## Структура проекта
-
-```text
-netwatch/
-├── docs/
-│   ├── requirements.md
-│   ├── architecture.md
-│   ├── database.md
-│   ├── deployment.md
-│   └── testing.md
-├── gradle/
-├── src/
-│   ├── main/
-│   │   ├── java/
-│   │   │   └── com/netwatch/
-│   │   │       ├── common/
-│   │   │       │   └── exception/
-│   │   │       ├── device/
-│   │   │       │   ├── dto/
-│   │   │       │   ├── Device.java
-│   │   │       │   ├── DeviceController.java
-│   │   │       │   ├── DeviceRepository.java
-│   │   │       │   ├── DeviceService.java
-│   │   │       │   ├── DeviceSpecification.java
-│   │   │       │   └── DeviceType.java
-│   │   │       └── NetwatchApplication.java
-│   │   └── resources/
-│   │       ├── db/migration/
-│   │       ├── static/
-│   │       ├── templates/
-│   │       └── application.yaml
-│   └── test/
-│       └── java/com/netwatch/
-│           ├── device/
-│           │   ├── DeviceServiceTest.java
-│           │   ├── DeviceIntegrationTest.java
-│           │   └── DeviceApiTest.java
-│           └── NetwatchApplicationTests.java
-├── .env.example
-├── .gitignore
-├── build.gradle
-├── compose.yaml
-├── gradlew
-├── gradlew.bat
-├── settings.gradle
-└── README.md
-```
-
-## REST API
-
-### Управление оборудованием
-
-| Метод | Endpoint | Назначение |
-|---|---|---|
-| GET | /api/devices | Получение списка устройств |
-| GET | /api/devices/{id} | Получение устройства по ID |
-| POST | /api/devices | Создание устройства |
-| PUT | /api/devices/{id} | Обновление устройства |
-| DELETE | /api/devices/{id} | Удаление устройства |
-
-### Поиск и фильтрация
-
-Поддерживаются следующие параметры:
-
-- name — поиск по названию.
-- deviceType — фильтрация по типу оборудования.
-- enabled — фильтрация по активности мониторинга.
-
-Пример комбинированной фильтрации:
-
-```text
+~~~http
 GET /api/devices?deviceType=SERVER&enabled=true
-```
+~~~
 
-### Документация API
+## Проверка качества
 
-Swagger UI:
-
-http://localhost:8080/swagger-ui/index.html
-
-OpenAPI JSON:
-
-http://localhost:8080/v3/api-docs
-
-## База данных
-
-В качестве основной базы данных используется PostgreSQL 17.
-
-Управление структурой базы данных осуществляется
-через Flyway.
-
-Первоначальная структура содержит:
-
-- 13 прикладных таблиц.
-- 1 служебную таблицу Flyway.
-- 13 успешно применённых миграций.
-- 3 предварительно созданные роли пользователей.
-
-Hibernate работает в режиме ddl-auto: validate.
-
-## Тестирование
-
-### Результаты тестирования модуля Device
-
-Дата тестирования: 06.12.2026.
-
-| Тип тестирования | Тестов | Ошибок |
-|---|---:|---:|
-| JUnit / Mockito | 7 | 0 |
-| Testcontainers / PostgreSQL | 4 | 0 |
-| RestAssured | 8 | 0 |
-| Всего | 19 | 0 |
-
-- Успешно выполнено: 19.
-- Пропущено: 0.
-- Успешность: 100%.
-- Продолжительность: 20.231 секунды.
-
-Интеграционные тесты выполняются в отдельных
-временных контейнерах PostgreSQL.
-
-Основная база данных приложения не затрагивается.
-
-### Запуск тестов модуля Device
-
-Windows:
-
-```powershell
-.\gradlew.bat test --tests "com.netwatch.device.*"
-```
-
-Linux:
-
-```bash
-./gradlew test --tests "com.netwatch.device.*"
-```
-
-Для интеграционных тестов необходим работающий Docker.
-
-Отчёт тестирования:
-
-```text
-build/reports/tests/test/index.html
-```
-
-## Локальный запуск
-
-### Требования
-
-- JDK 21.
-- Docker.
-- Docker Compose.
-- Git.
-
-### Клонирование репозитория
-
-```bash
-git clone https://github.com/RainDeath1/netwatch.git
-cd netwatch
-```
-
-### Настройка окружения
-
-Создать файл .env на основе .env.example
-и указать пароль PostgreSQL.
-
-Windows PowerShell:
-
-```powershell
-Copy-Item .env.example .env
-```
-
-Linux:
-
-```bash
-cp .env.example .env
-```
-
-### Запуск базы данных
-
-```bash
-docker compose up -d
-docker compose ps
-```
-
-### Запуск приложения
-
-Windows:
-
-```powershell
-.\gradlew.bat bootRun
-```
-
-Linux:
-
-```bash
-./gradlew bootRun
-```
-
-### Проверка доступности
-
-http://localhost:8080/actuator/health
-
-Ожидаемый результат содержит:
-
-```json
-{
-  "status": "UP"
-}
-```
-
-### Остановка базы данных
-
-```bash
-docker compose stop
-```
-
-Данные PostgreSQL сохраняются в Docker Volume.
+[GitHub Actions](.github/workflows/netwatch-ci.yml) запускает Gradle на Java 21, выполняет тесты, формирует отчёт JaCoCo и собирает три Docker-образа. Отчёты доступны в разделе Artifacts соответствующего запуска под именем `netwatch-reports`. Публикация образов и автоматическое обновление стенда в этот процесс не входят.
 
 ## Документация
 
-- [Техническое задание](docs/requirements.md)
-- [Архитектура](docs/architecture.md)
-- [База данных](docs/database.md)
-- [Развёртывание](docs/deployment.md)
-- [Тестирование](docs/testing.md)
-
-## Безопасность
-
-Разработка и тестирование выполняются
-в изолированной тестовой инфраструктуре.
-
-Конфиденциальные данные, пароли, токены
-и параметры производственной инфраструктуры
-не публикуются в репозитории.
-
-На текущем этапе REST API предназначен
-для локального использования.
-
-Аутентификация и разграничение прав доступа
-будут реализованы через Spring Security.
-
-
-
+- [Техническое задание и критерии приёмки](docs/requirements.md)
+- [Архитектура и обработка событий](docs/architecture.md)
+- [Таблицы, миграции и диагностические запросы](docs/database.md)
+- [Настройка, запуск и остановка](docs/deployment.md)
+- [Тестирование и сценарий демонстрации](docs/testing.md)
