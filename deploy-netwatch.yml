@@ -1,0 +1,88 @@
+---
+# Place beside compose.yaml. Use --check for read-only preflight.
+- name: Start the existing NetWatch lab in WSL
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    ansible_python_interpreter: "{{ ansible_playbook_python }}"
+    services: [postgres, mailpit, app, snmp-v2c, snmp-v3, debian-01, core-switch-01]
+    compose_args:
+      - docker
+      - compose
+      - -p
+      - netwatch
+      - --env-file
+      - .env
+      - -f
+      - compose.yaml
+      - -f
+      - compose.override.yaml
+      - -f
+      - compose.snmp.yaml
+      - -f
+      - compose.debian.yaml
+      - -f
+      - compose.switch.yaml
+  environment:
+    COMPOSE_PATH_SEPARATOR: ";"
+    COMPOSE_ANSI: never
+  module_defaults:
+    ansible.builtin.command:
+      chdir: "{{ playbook_dir }}"
+  tasks:
+    - name: Verify Docker Desktop and existing persistent volumes
+      ansible.builtin.command:
+        argv:
+          - docker
+          - volume
+          - inspect
+          - --format
+          - "{% raw %}{{.Name}}{% endraw %}"
+          - netwatch_netwatch_pgdata
+          - netwatch_netwatch_mail
+          - nw242_v2c_config
+          - nw242_v2c_state
+          - nw242_v3_config
+          - nw242_v3_state
+      changed_when: false
+      check_mode: false
+
+    - name: Validate Compose configuration without printing secrets
+      ansible.builtin.command:
+        argv: "{{ compose_args + ['config', '--services'] }}"
+      register: config
+      changed_when: false
+      check_mode: false
+      no_log: true
+
+    - name: Confirm the seven expected services
+      ansible.builtin.assert:
+        that: (config.stdout_lines | sort) == (services | sort)
+        fail_msg: Unexpected Compose service list. Check the five Compose files.
+
+    - name: Start existing lab using local images and wait for health checks
+      ansible.builtin.command:
+        argv: "{{ compose_args + ['up', '-d', '--no-build', '--pull', 'never', '--wait', '--wait-timeout', '180'] }}"
+      register: startup
+      changed_when: (startup.stderr ~ startup.stdout) is search('Started|Created|Recreated|Restarted')
+      when: not ansible_check_mode
+      no_log: true
+
+    - name: Verify all seven services are running
+      ansible.builtin.command:
+        argv: "{{ compose_args + ['ps', '--services', '--status', 'running'] }}"
+      register: running
+      changed_when: false
+      failed_when: running.rc != 0 or (running.stdout_lines | sort) != (services | sort)
+      when: not ansible_check_mode
+
+    - name: Verify Actuator from inside app, independent of WSL networking
+      ansible.builtin.command:
+        argv: "{{ compose_args + ['exec', '-T', 'app', 'curl', '-fsS', '--max-time', '5', 'http://127.0.0.1:8080/actuator/health'] }}"
+      register: health
+      changed_when: false
+      until: health.rc == 0 and (health.stdout | from_json).status == 'UP'
+      retries: 6
+      delay: 5
+      when: not ansible_check_mode
