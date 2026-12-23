@@ -30,17 +30,14 @@ class SnmpV3ProbeTest {
                 "127.0.0.1",
                 161,
                 null,
-                1000
+                1000, 1L
         );
     }
 
     @Test
     void shouldRejectMissingUsername() {
 
-        SnmpProbe probe = new SnmpProbe(
-                "",
-                targetPolicy,
-                "v3",
+        SnmpProbe probe = SnmpTestProfiles.v3(targetPolicy, "",
                 "",
                 "test-auth-password",
                 "test-priv-password"
@@ -59,10 +56,7 @@ class SnmpV3ProbeTest {
     @Test
     void shouldRejectShortAuthPassword() {
 
-        SnmpProbe probe = new SnmpProbe(
-                "",
-                targetPolicy,
-                "v3",
+        SnmpProbe probe = SnmpTestProfiles.v3(targetPolicy, "",
                 "test-user",
                 "short",
                 "test-priv-password"
@@ -81,10 +75,7 @@ class SnmpV3ProbeTest {
     @Test
     void shouldRejectShortPrivacyPassword() {
 
-        SnmpProbe probe = new SnmpProbe(
-                "",
-                targetPolicy,
-                "v3",
+        SnmpProbe probe = SnmpTestProfiles.v3(targetPolicy, "",
                 "test-user",
                 "test-auth-password",
                 "short"
@@ -127,7 +118,7 @@ class SnmpV3ProbeTest {
                 "127.0.0.1",
                 70000,
                 null,
-                1000
+                1000, 1L
         );
 
         ProbeResult result = probe.execute(invalidTarget);
@@ -143,10 +134,7 @@ class SnmpV3ProbeTest {
     @Test
     void shouldNotFallbackToCommunityAuthentication() {
 
-        SnmpProbe probe = new SnmpProbe(
-                "test-community",
-                targetPolicy,
-                "v3",
+        SnmpProbe probe = SnmpTestProfiles.v3(targetPolicy, "test-community",
                 "",
                 "",
                 ""
@@ -164,10 +152,7 @@ class SnmpV3ProbeTest {
 
     private SnmpProbe createValidProbe() {
 
-        return new SnmpProbe(
-                "",
-                targetPolicy,
-                "v3",
+        return SnmpTestProfiles.v3(targetPolicy, "",
                 "test-user",
                 "test-auth-password",
                 "test-priv-password"

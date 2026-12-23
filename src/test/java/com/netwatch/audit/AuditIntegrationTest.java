@@ -44,7 +44,7 @@ class AuditIntegrationTest {
         }
         db.execute("INSERT INTO users(username,email,password_hash) VALUES ('admin','test@local','sensitive')");
         filter = new AuditFilter(db);
-        controller = new AuditController(db);
+        controller = new AuditController(new AuditService(new AuditRepository(db)));
         SecurityContextHolder.getContext().setAuthentication(admin);
     }
     @AfterEach void clear() { SecurityContextHolder.clearContext(); }

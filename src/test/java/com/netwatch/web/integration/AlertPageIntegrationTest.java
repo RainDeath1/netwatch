@@ -153,6 +153,25 @@ class AlertPageIntegrationTest {
     }
 
     @Test
+    void historyFindsDeviceThroughMetricTriggerWithoutCheck() throws Exception {
+        Browser browser = new Browser();
+        browser.login(ADMIN, PASSWORD);
+        long device = createDevice(browser, "Trigger history fixture");
+        var created = browser.mutate("/api/triggers", "POST", payload(device, "History uptime", 60));
+        assertEquals(201, created.statusCode(), created.body());
+        Number trigger = com.jayway.jsonpath.JsonPath.read(created.body(), "$.id");
+        jdbcTemplate.update("""
+                INSERT INTO incidents(trigger_id, title, severity, status, opened_at, resolved_at)
+                VALUES (?, 'History trigger', 'MAJOR', 'RESOLVED', now() - interval '1 minute', now())
+                """, trigger.longValue());
+        var result = browser.get("/api/incidents/history?deviceId=" + device);
+        assertEquals(200, result.statusCode(), result.body());
+        assertEquals("TRIGGER", com.jayway.jsonpath.JsonPath.<String>read(result.body(), "$.items[0].sourceType"));
+        Number actual = com.jayway.jsonpath.JsonPath.read(result.body(), "$.items[0].deviceId");
+        assertEquals(device, actual.longValue());
+    }
+
+    @Test
     void shouldFindIncidentOverlappingHistoricalPeriodAndPreserveDuration() throws Exception {
         Browser b=new Browser();b.login(ADMIN,PASSWORD);
         long device=createDevice(b,"Historical incident fixture");

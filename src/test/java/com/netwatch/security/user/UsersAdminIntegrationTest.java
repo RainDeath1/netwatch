@@ -145,7 +145,8 @@ class UsersAdminIntegrationTest {
             var u = read(login);
             var auth = new UsernamePasswordAuthenticationToken(u, null, u.getAuthorities());
             var model = new ExtendedModelMap();
-            assertEquals("account", new UsersPageController().account(auth, model));
+            new com.netwatch.web.controller.PageModelAdvice().populate(auth, model);
+            assertEquals("account", new UsersPageController().account(model));
             assertEquals(login, model.get("username"));
             assertEquals(login.equals("admin"), model.get("isAdmin"));
         }

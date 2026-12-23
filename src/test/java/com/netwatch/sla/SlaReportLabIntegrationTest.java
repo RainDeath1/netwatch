@@ -142,7 +142,8 @@ class SlaReportLabIntegrationTest {
     void forwardsMenuRoleAndActivePage() {
         var auth = new UsernamePasswordAuthenticationToken("reader",null,List.of(new SimpleGrantedAuthority("ROLE_VIEWER")));
         var model = new ExtendedModelMap();
-        assertEquals("sla",new SlaPageController().sla(auth,model));
+        new com.netwatch.web.controller.PageModelAdvice().populate(auth, model);
+        assertEquals("sla",new SlaPageController().sla(model));
         assertEquals("sla",model.get("activePage"));
         assertEquals(false,model.get("isAdmin"));
     }

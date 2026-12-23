@@ -149,7 +149,8 @@ class ReportLabIntegrationTest {
     void exposesReadOnlyPageForViewer() {
         var auth = new UsernamePasswordAuthenticationToken("reader",null,List.of(new SimpleGrantedAuthority("ROLE_VIEWER")));
         var model = new ExtendedModelMap();
-        assertEquals("reports",new ReportsPageController().reports(auth,model));
+        new com.netwatch.web.controller.PageModelAdvice().populate(auth, model);
+        assertEquals("reports",new ReportsPageController().reports(model));
         assertEquals("reports",model.get("activePage"));
         assertEquals(false,model.get("isAdmin"));
     }

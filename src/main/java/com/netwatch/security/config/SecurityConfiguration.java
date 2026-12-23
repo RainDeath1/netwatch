@@ -176,8 +176,6 @@ public class SecurityConfiguration {
                 SecurityContextHolderFilter.class
         );
 
-        org.apache.commons.logging.LogFactory.getLog(SecurityConfiguration.class)
-                .info("NetWatch logout 21.0.2 enabled");
         http
                 .authorizeHttpRequests(auth -> auth
 

@@ -21,7 +21,6 @@ import org.snmp4j.mp.SnmpConstants;
 import org.snmp4j.smi.*;
 import org.snmp4j.transport.DefaultUdpTransportMapping;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.io.IOException;
@@ -39,12 +38,6 @@ public class SnmpProbe implements Probe {
     private final SnmpProfileRepository profileRepository;
     private final SnmpCredentialsResolver credentialsResolver;
 
-    private final String legacyCommunity;
-    private final String legacyVersion;
-    private final SnmpV3Client legacyV3Client;
-
-    // Конструктор для Spring Boot
-    @Autowired
     public SnmpProbe(
             ProbeTargetPolicy targetPolicy,
             SnmpProfileRepository profileRepository,
@@ -53,49 +46,6 @@ public class SnmpProbe implements Probe {
         this.targetPolicy = targetPolicy;
         this.profileRepository = profileRepository;
         this.credentialsResolver = credentialsResolver;
-
-        this.legacyCommunity = null;
-        this.legacyVersion = null;
-        this.legacyV3Client = null;
-    }
-
-    // Совместимость с существующими тестами SNMPv2c
-    public SnmpProbe(
-            String community,
-            ProbeTargetPolicy targetPolicy) {
-
-        this(
-                community,
-                targetPolicy,
-                "v2c",
-                "",
-                "",
-                ""
-        );
-    }
-
-    // Совместимость с существующими тестами SNMPv3
-    public SnmpProbe(
-            String community,
-            ProbeTargetPolicy targetPolicy,
-            String version,
-            String username,
-            String authPassword,
-            String privPassword) {
-
-        this.targetPolicy = targetPolicy;
-
-        this.profileRepository = null;
-        this.credentialsResolver = null;
-
-        this.legacyCommunity = community;
-        this.legacyVersion = version;
-
-        this.legacyV3Client = new SnmpV3Client(
-                username,
-                authPassword,
-                privPassword
-        );
     }
 
     @Override
@@ -128,11 +78,6 @@ public class SnmpProbe implements Probe {
             return ProbeResult.unknown(
                     "Invalid timeout"
             );
-        }
-
-        if (profileRepository == null) {
-
-            return executeLegacy(target);
         }
 
         if (target.deviceId() == null) {
@@ -199,27 +144,6 @@ public class SnmpProbe implements Probe {
             );
 
             return client.execute(target);
-        }
-
-        return ProbeResult.unknown(
-                "Unsupported SNMP version"
-        );
-    }
-
-    private ProbeResult executeLegacy(
-            ProbeTarget target) {
-
-        if ("v3".equalsIgnoreCase(legacyVersion)) {
-
-            return legacyV3Client.execute(target);
-        }
-
-        if ("v2c".equalsIgnoreCase(legacyVersion)) {
-
-            return executeV2c(
-                    target,
-                    legacyCommunity
-            );
         }
 
         return ProbeResult.unknown(

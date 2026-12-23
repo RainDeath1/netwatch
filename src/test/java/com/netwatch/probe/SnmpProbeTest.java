@@ -7,7 +7,6 @@ import com.netwatch.monitoring.enums.CheckType;
 import com.netwatch.probe.model.ProbeResult;
 import com.netwatch.probe.model.ProbeTarget;
 import com.netwatch.probe.protocol.snmp.SnmpProbe;
-import com.netwatch.probe.security.ProbeTargetPolicy;
 import org.junit.jupiter.api.Test;
 
 import org.snmp4j.*;
@@ -23,10 +22,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class SnmpProbeTest {
 
     private final SnmpProbe probe =
-            new SnmpProbe(
-                    "test-community",
-                    new ProbeTargetPolicy("127.0.0.1/32")
-            );
+            SnmpTestProfiles.v2("test-community");
 
     @Test
     void shouldReturnSnmpType() {
@@ -110,7 +106,7 @@ class SnmpProbeTest {
                             "127.0.0.1",
                             port,
                             null,
-                            3000
+                            3000, 1L
                     )
             );
 
@@ -136,7 +132,7 @@ class SnmpProbeTest {
                             "127.0.0.1",
                             socket.getLocalPort(),
                             null,
-                            500
+                            500, 1L
                     )
             );
 
@@ -156,7 +152,7 @@ class SnmpProbeTest {
                         "192.168.56.20",
                         161,
                         null,
-                        3000
+                        3000, 1L
                 )
         );
 
@@ -171,7 +167,7 @@ class SnmpProbeTest {
                         "127.0.0.1",
                         null,
                         null,
-                        3000
+                        3000, 1L
                 )
         );
 
@@ -181,17 +177,14 @@ class SnmpProbeTest {
     @Test
     void shouldRejectMissingCommunity() {
 
-        SnmpProbe unconfiguredProbe = new SnmpProbe(
-                "",
-                new ProbeTargetPolicy("127.0.0.1/32")
-        );
+        SnmpProbe unconfiguredProbe = SnmpTestProfiles.v2("");
 
         ProbeResult result = unconfiguredProbe.execute(
                 new ProbeTarget(
                         "127.0.0.1",
                         161,
                         null,
-                        3000
+                        3000, 1L
                 )
         );
 

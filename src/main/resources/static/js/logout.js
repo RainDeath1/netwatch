@@ -10,7 +10,7 @@
         return response.ok && url.origin === location.origin && url.pathname === login.pathname;
     }
     function warn(text) {
-        alert.querySelector('span').textContent = text + ' · 21.0.2';
+        alert.querySelector('span').textContent = text;
         alert.hidden = false;
         button.disabled = false;
     }

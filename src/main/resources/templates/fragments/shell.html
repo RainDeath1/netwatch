@@ -40,12 +40,12 @@
         <div class="identity"><a th:href="@{/account}" title="Мой профиль и смена пароля"><strong th:text="${username}">user</strong></a><small th:text="${roles}">VIEWER</small></div>
         <form id="nw-logout" method="post" th:action="@{/logout}"
               th:attr="data-login=@{/login},data-check=@{/dashboard},data-header=${_csrf.headerName},data-param=${_csrf.parameterName}">
-            <button class="logout" type="submit" title="Выйти из NetWatch · 21.0.2">Выйти</button>
+            <button class="logout" type="submit" title="Выйти из NetWatch">Выйти</button>
             <div hidden role="alert" style="position:fixed;z-index:2000;right:16px;top:72px;max-width:min(360px,85vw);background:#172338;color:white;padding:18px;border-radius:10px;border:1px solid #fead58;white-space:normal">
                 <span></span> <a style="color:#70d7ff" th:href="@{/dashboard}">Обновить страницу</a>
             </div>
         </form>
-        <script defer th:src="@{/js/netwatch-logout-2102.js}"></script>
+        <script defer th:src="@{/js/logout.js}"></script>
     </div>
 </header>
 </body>

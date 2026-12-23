@@ -1,27 +1,13 @@
 package com.netwatch.web.controller;
 
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.GrantedAuthority;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 
-import java.util.List;
-
 @Controller
 public class CheckPageController {
     @GetMapping("/checks")
-    public String checks(Authentication authentication, Model model) {
-        List<String> roles = authentication.getAuthorities().stream()
-                .map(GrantedAuthority::getAuthority)
-                .filter(role -> role.startsWith("ROLE_"))
-                .map(role -> role.substring(5))
-                .sorted().toList();
-        boolean admin = roles.contains("ADMIN");
-        model.addAttribute("username", authentication.getName());
-        model.addAttribute("roles", String.join(", ", roles));
-        model.addAttribute("isAdmin", admin);
-        model.addAttribute("canEdit", admin || roles.contains("OPERATOR"));
+    public String checks(Model model) {
         model.addAttribute("activePage", "checks");
         return "checks";
     }

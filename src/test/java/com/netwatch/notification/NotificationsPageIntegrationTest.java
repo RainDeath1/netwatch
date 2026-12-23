@@ -68,6 +68,7 @@ class NotificationsPageIntegrationTest {
                 assertEquals(403,assertThrows(ResponseStatusException.class, () ->
                         controller.notifications(auth,model,false)).getStatusCode().value());
             } else {
+                new com.netwatch.web.controller.PageModelAdvice().populate(auth, model);
                 assertEquals("notifications",controller.notifications(auth,model,false));
                 assertEquals(role.equals("ADMIN"),model.get("isAdmin"));
                 assertEquals(false,model.get("dispatcher"));
