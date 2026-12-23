@@ -1,6 +1,7 @@
 
 package com.netwatch.notification.service;
 
+import com.netwatch.common.ExecutionLimits;
 import com.netwatch.notification.channel.NotificationDeliveryException;
 import com.netwatch.notification.channel.NotificationSender;
 import com.netwatch.notification.entity.NotificationJob;
@@ -48,7 +49,7 @@ class NotificationDispatcherTest {
 
         dispatcher = new NotificationDispatcher(
                 repository,
-                List.of(emailSender, telegramSender)
+                List.of(emailSender, telegramSender), new ExecutionLimits(16, 120, 120, 3)
         );
     }
 
@@ -167,6 +168,17 @@ class NotificationDispatcherTest {
     }
 
     @Test
+    void shouldUseCustomAttemptLimit() {
+        var singleAttempt = new NotificationDispatcher(repository, List.of(emailSender),
+                new ExecutionLimits(4, 60, 60, 1));
+        var job = createJob(NotificationChannel.EMAIL, 1);
+        when(repository.claimNext()).thenReturn(Optional.of(job));
+        doThrow(new NotificationDeliveryException("SMTP unavailable")).when(emailSender).send(job);
+        when(repository.markDeliveryFailed(job.id(), job.claimToken(), "SMTP unavailable")).thenReturn(true);
+        assertEquals(DispatchResult.FAILED, singleAttempt.dispatchNext());
+    }
+
+    @Test
     void shouldFailAfterFinalAttempt() {
 
         NotificationJob job =
@@ -205,7 +217,7 @@ class NotificationDispatcherTest {
         NotificationDispatcher incomplete =
                 new NotificationDispatcher(
                         repository,
-                        List.of(emailSender)
+                        List.of(emailSender), new ExecutionLimits(16, 120, 120, 3)
                 );
 
         NotificationJob job =
@@ -402,7 +414,7 @@ class NotificationDispatcherTest {
 
                 () -> new NotificationDispatcher(
                         repository,
-                        List.of(emailSender, duplicate)
+                        List.of(emailSender, duplicate), new ExecutionLimits(16, 120, 120, 3)
                 )
         );
     }

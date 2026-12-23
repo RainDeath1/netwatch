@@ -1,5 +1,6 @@
 package com.netwatch.notification;
 
+import com.netwatch.common.ExecutionLimits;
 import com.netwatch.notification.enums.NotificationStatus;
 import com.netwatch.notification.repository.NotificationRepository;
 import com.netwatch.notification.service.NotificationHistoryService;
@@ -46,7 +47,7 @@ class NotificationsPageIntegrationTest {
                 CASE WHEN id=3 THEN 'SENT' ELSE 'FAILED' END,
                 timestamptz '2026-01-01 00:00:00+00' + id * interval '1 hour' FROM incidents
             """);
-        var service = new NotificationHistoryService(new NotificationRepository(db));
+        var service = new NotificationHistoryService(new NotificationRepository(db, new ExecutionLimits(16, 120, 120, 3)));
         var start = Instant.parse("2026-01-01T01:00:00Z");
         var end = Instant.parse("2026-01-01T04:00:00Z");
         assertEquals(4, service.findAll(null,null,null,null,null,20,0).size());

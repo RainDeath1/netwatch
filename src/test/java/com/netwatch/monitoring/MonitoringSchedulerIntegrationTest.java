@@ -1,6 +1,7 @@
 
 package com.netwatch.monitoring;
 
+import com.netwatch.common.ExecutionLimits;
 import com.netwatch.monitoring.scheduler.CheckClaimService;
 import com.netwatch.monitoring.scheduler.CheckCompletionService;
 import com.netwatch.monitoring.scheduler.MonitoringScheduler;
@@ -97,7 +98,7 @@ class MonitoringSchedulerIntegrationTest {
                     new MonitoringScheduler(
                             claimService,
                             completionService,
-                            probeExecutor
+                            probeExecutor, new ExecutionLimits(16, 120, 120, 3)
                     );
 
             try {

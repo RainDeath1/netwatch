@@ -50,3 +50,16 @@ netwatch:
   topology:
     max-interface-age-seconds: 300
     max-metric-age-seconds: 180
+
+  limits:
+    parallel-checks: ${NW_PARALLEL_CHECKS:16}
+    check-lease-seconds: ${NW_CHECK_LEASE_SECONDS:120}
+    delivery-lease-seconds: ${NW_DELIVERY_LEASE_SECONDS:120}
+    delivery-attempts: ${NW_DELIVERY_ATTEMPTS:3}
+
+  retention:
+    enabled: ${NW_RETENTION_ENABLED:false}
+    check-days: ${NW_CHECK_DAYS:90}
+    metric-days: ${NW_METRIC_DAYS:90}
+    batch-size: ${NW_RETENTION_BATCH:5000}
+    cron: "${NW_RETENTION_CRON:0 */5 * * * *}"

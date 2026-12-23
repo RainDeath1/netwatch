@@ -1,6 +1,7 @@
 
 package com.netwatch.monitoring.scheduler;
 
+import com.netwatch.common.ExecutionLimits;
 import com.netwatch.monitoring.enums.CheckType;
 
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -13,9 +14,12 @@ import java.util.UUID;
 @Service
 public class CheckClaimService {
 
+    private final ExecutionLimits limits;
     private final JdbcTemplate jdbcTemplate;
 
-    public CheckClaimService(JdbcTemplate jdbcTemplate) {
+    public CheckClaimService(JdbcTemplate jdbcTemplate,
+            ExecutionLimits limits) {
+        this.limits = limits;
         this.jdbcTemplate = jdbcTemplate;
     }
 
@@ -53,7 +57,7 @@ public class CheckClaimService {
                 UPDATE monitoring_checks mc
                 SET lease_token = ?,
                     lease_until = CURRENT_TIMESTAMP
-                        + INTERVAL '120 seconds'
+                        + (? * INTERVAL '1 second')
                 FROM due
                 WHERE mc.id = due.id
                 RETURNING
@@ -86,7 +90,7 @@ public class CheckClaimService {
                         )
                 ),
                 limit,
-                token
+                token, limits.checkLeaseSeconds()
         );
     }
 }

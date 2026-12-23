@@ -1,6 +1,7 @@
 
 package com.netwatch.notification.service;
 
+import com.netwatch.common.ExecutionLimits;
 import com.netwatch.notification.channel.NotificationSender;
 import com.netwatch.notification.channel.NotificationDeliveryException;
 
@@ -25,14 +26,17 @@ public class NotificationDispatcher {
                     NotificationDispatcher.class
             );
 
+    private final ExecutionLimits limits;
     private final NotificationRepository repository;
 
     private final Map<NotificationChannel, NotificationSender> senders;
 
     public NotificationDispatcher(
             NotificationRepository repository,
-            List<NotificationSender> notificationSenders) {
+            List<NotificationSender> notificationSenders,
+            ExecutionLimits limits) {
 
+        this.limits = limits;
         this.repository = repository;
 
         Map<NotificationChannel, NotificationSender> registry =
@@ -170,7 +174,7 @@ public class NotificationDispatcher {
         }
 
         boolean exhausted =
-                job.attemptCount() >= 3;
+                job.attemptCount() >= limits.deliveryAttempts();
 
         log.warn(
                 "Notification delivery failed | id={} "

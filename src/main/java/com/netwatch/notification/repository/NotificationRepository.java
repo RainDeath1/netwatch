@@ -1,6 +1,7 @@
 
 package com.netwatch.notification.repository;
 
+import com.netwatch.common.ExecutionLimits;
 import com.netwatch.notification.entity.NotificationJob;
 import com.netwatch.notification.enums.NotificationChannel;
 import com.netwatch.notification.enums.NotificationEventType;
@@ -25,6 +26,7 @@ import java.util.UUID;
 @Repository
 public class NotificationRepository {
 
+    private final ExecutionLimits limits;
     private final JdbcTemplate jdbcTemplate;
 
     private static final RowMapper<NotificationJob> ROW_MAPPER =
@@ -76,8 +78,10 @@ public class NotificationRepository {
             );
 
     public NotificationRepository(
-            JdbcTemplate jdbcTemplate) {
+            JdbcTemplate jdbcTemplate,
+            ExecutionLimits limits) {
 
+        this.limits = limits;
         this.jdbcTemplate = jdbcTemplate;
     }
 
@@ -204,7 +208,7 @@ public class NotificationRepository {
                     SELECT n.id
                     FROM notification_history n
 
-                    WHERE n.attempt_count < 3
+                    WHERE n.attempt_count < ?
 
                       AND (
                           (
@@ -262,7 +266,7 @@ public class NotificationRepository {
                     last_attempt_at = clock_timestamp(),
 
                     locked_until = clock_timestamp()
-                        + INTERVAL '120 seconds',
+                        + (? * INTERVAL '1 second'),
 
                     claim_token = ?,
 
@@ -277,6 +281,8 @@ public class NotificationRepository {
 
                 ROW_MAPPER,
 
+                limits.deliveryAttempts(),
+                limits.deliveryLeaseSeconds(),
                 claimToken
 
         ).stream().findFirst();
@@ -326,7 +332,7 @@ public class NotificationRepository {
 
                 SET status = CASE
 
-                        WHEN attempt_count >= 3
+                        WHEN attempt_count >= ?
                             THEN 'FAILED'
 
                         ELSE 'PENDING'
@@ -335,7 +341,7 @@ public class NotificationRepository {
 
                     next_attempt_at = CASE
 
-                        WHEN attempt_count >= 3
+                        WHEN attempt_count >= ?
                             THEN next_attempt_at
 
                         WHEN attempt_count = 1
@@ -360,6 +366,8 @@ public class NotificationRepository {
                   AND claim_token = ?
                 """,
 
+                limits.deliveryAttempts(),
+                limits.deliveryAttempts(),
                 errorMessage,
 
                 notificationId,
@@ -379,18 +387,18 @@ public class NotificationRepository {
                 SET status = 'FAILED',
 
                     error_message =
-                        'Delivery lease expired after final attempt',
+                        CASE WHEN status = 'PENDING' THEN 'Delivery attempt limit reduced'
+                             ELSE 'Delivery lease expired after final attempt' END,
 
                     locked_until = NULL,
 
                     claim_token = NULL
 
-                WHERE status = 'PROCESSING'
-
-                  AND attempt_count >= 3
-
-                  AND locked_until <= clock_timestamp()
-                """
+                WHERE attempt_count >= ?
+                  AND (status = 'PENDING' OR
+                       (status = 'PROCESSING' AND locked_until <= clock_timestamp()))
+                """,
+                limits.deliveryAttempts()
         );
     }
 

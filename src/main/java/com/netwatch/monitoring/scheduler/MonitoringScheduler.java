@@ -1,6 +1,7 @@
 
 package com.netwatch.monitoring.scheduler;
 
+import com.netwatch.common.ExecutionLimits;
 import com.netwatch.probe.executor.ProbeExecutor;
 import com.netwatch.probe.model.ProbeResult;
 import com.netwatch.probe.model.ProbeTarget;
@@ -32,8 +33,6 @@ public class MonitoringScheduler {
                     MonitoringScheduler.class
             );
 
-    private static final int MAX_CONCURRENT_CHECKS = 16;
-
     private final CheckClaimService claimService;
     private final CheckCompletionService completionService;
     private final ProbeExecutor probeExecutor;
@@ -41,14 +40,15 @@ public class MonitoringScheduler {
     private final ExecutorService executor =
             Executors.newVirtualThreadPerTaskExecutor();
 
-    private final Semaphore permits =
-            new Semaphore(MAX_CONCURRENT_CHECKS);
+    private final Semaphore permits;
 
     public MonitoringScheduler(
             CheckClaimService claimService,
             CheckCompletionService completionService,
-            ProbeExecutor probeExecutor) {
+            ProbeExecutor probeExecutor,
+            ExecutionLimits limits) {
 
+        this.permits = new Semaphore(limits.parallelChecks());
         this.claimService = claimService;
         this.completionService = completionService;
         this.probeExecutor = probeExecutor;
